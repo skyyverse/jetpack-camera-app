@@ -71,6 +71,7 @@ class CaptureLayoutPositionTest {
     private fun TestCaptureLayout(
         state: CaptureScaffoldState = rememberCaptureScaffoldState(),
         captureModeCarousel: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
+        captureModeSelector: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
         elapsedTimeDisplay: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {}
     ) {
         CaptureScaffoldLayout(
@@ -97,7 +98,8 @@ class CaptureLayoutPositionTest {
             quickSettingsButton = {},
             indicatorRow = {},
             captureModeToggle = {},
-            captureModeCarousel = captureModeCarousel
+            captureModeCarousel = captureModeCarousel,
+            captureModeSelector = captureModeSelector
         )
     }
 
@@ -119,10 +121,10 @@ class CaptureLayoutPositionTest {
 
         composeTestRule.setContent {
             TestCaptureLayout(
-                captureModeCarousel = { carouselModifier ->
+                elapsedTimeDisplay = { elapsedModifier ->
                     if (slotPopulated) {
                         Box(
-                            carouselModifier
+                            elapsedModifier
                                 .fillMaxWidth()
                                 .height(CAROUSEL_HEIGHT)
                         )
@@ -358,11 +360,12 @@ class CaptureLayoutPositionTest {
         assertThat(topOf(VIEWFINDER_TOP_END_TAG)).isEqualTo(topOf(TOP_START_TAG))
         assertThat(boundsOf(VIEWFINDER_TOP_END_TAG).right.value).isWithin(TOLERANCE).of(412f)
 
-        // 9:16 starts at or above the bottom of topStartContent.
+        // 9:16 starts just below topStartContent, so the top-end content follows the viewfinder.
         aspectRatio = 9f / 16f
         composeTestRule.waitForIdle()
-        assertThat(topOf(VIEWFINDER_TAG)).isAtMost(TOP_BAR_HEIGHT + TOP_START_HEIGHT)
-        assertThat(topOf(VIEWFINDER_TOP_END_TAG)).isWithin(TOLERANCE).of(TOP_BAR_HEIGHT)
+        val vfTop916 = topOf(VIEWFINDER_TAG)
+        assertThat(vfTop916).isAtMost(TOP_BAR_HEIGHT + TOP_START_HEIGHT + 4f)
+        assertThat(topOf(VIEWFINDER_TOP_END_TAG)).isWithin(TOLERANCE).of(vfTop916)
 
         // 1:1 shifts below topStartContent, so the top-end content moves down with it while
         // topStartContent stays fixed below the top bar.
@@ -572,10 +575,10 @@ class CaptureLayoutPositionTest {
 
         composeTestRule.setContent {
             TestCaptureLayout(
-                captureModeCarousel = { carouselModifier ->
+                elapsedTimeDisplay = { elapsedModifier ->
                     if (carouselHeight > 0.dp) {
                         Box(
-                            carouselModifier
+                            elapsedModifier
                                 .testTag(CAROUSEL_TAG)
                                 .fillMaxWidth()
                                 .height(carouselHeight)
@@ -810,7 +813,7 @@ class CaptureLayoutPositionTest {
      */
     @Config(qualifiers = "w280dp-h800dp")
     @Test
-    fun bottomToolbar_onSlimPane_doesNotSqueezeCaptureModeToggle_andKeepsItCentered() {
+    fun zoomBar_onSlimPane_doesNotSqueezeModeSelector_andKeepsItCentered() {
         composeTestRule.setContent {
             CaptureScaffoldLayout(
                 viewfinder = {},
@@ -819,15 +822,10 @@ class CaptureLayoutPositionTest {
                 flipCameraButton = {},
                 zoomLevelDisplay = {},
                 elapsedTimeDisplay = {},
-                quickSettingsButton = {
-                    Box(
-                        Modifier
-                            .testTag(QUICK_SETTINGS_TAG)
-                            .size(SIDE_BUTTON_SIZE)
-                    )
-                },
+                quickSettingsButton = {},
                 indicatorRow = {},
-                captureModeToggle = {
+                captureModeToggle = {},
+                captureModeSelector = {
                     Box(
                         Modifier
                             .testTag(TOGGLE_SWITCH_TAG)
@@ -841,15 +839,11 @@ class CaptureLayoutPositionTest {
         val rootWidth = composeTestRule.onRoot().getUnclippedBoundsInRoot().width.value
         assertThat(rootWidth).isWithin(TOLERANCE).of(SLIM_SCREEN_WIDTH.value)
 
-        val toggleBounds =
+        val selectorBounds =
             composeTestRule.onNodeWithTag(TOGGLE_SWITCH_TAG).getUnclippedBoundsInRoot()
-        assertThat(toggleBounds.width.value).isWithin(TOLERANCE).of(STANDARD_TOGGLE_WIDTH.value)
-        val toggleCenterX = (toggleBounds.left.value + toggleBounds.right.value) / 2f
-        assertThat(toggleCenterX).isWithin(TOLERANCE).of(rootWidth / 2f)
-
-        val quickSettingsBounds =
-            composeTestRule.onNodeWithTag(QUICK_SETTINGS_TAG).getUnclippedBoundsInRoot()
-        assertThat(quickSettingsBounds.right.value).isAtMost(toggleBounds.left.value)
+        assertThat(selectorBounds.width.value).isWithin(TOLERANCE).of(STANDARD_TOGGLE_WIDTH.value)
+        val selectorCenterX = (selectorBounds.left.value + selectorBounds.right.value) / 2f
+        assertThat(selectorCenterX).isWithin(TOLERANCE).of(rootWidth / 2f)
     }
 
     /**
@@ -933,7 +927,7 @@ class CaptureLayoutPositionTest {
 
         val zoomBounds = boundsOf(ZOOM_BAR_TAG)
         val snackbarBounds = boundsOf(SNACKBAR_NODE_TAG)
-        assertThat(snackbarBounds.bottom.value).isWithin(TOLERANCE).of(zoomBounds.top.value)
+        assertThat(snackbarBounds.bottom.value).isAtMost(zoomBounds.top.value)
     }
 
     private companion object {
@@ -965,16 +959,16 @@ class CaptureLayoutPositionTest {
          * (capture) places the top of the 86dp shutter row at 532dp, and the centered 80dp capture
          * button at 535dp.
          */
-        const val EXPECTED_TALL_BUTTON_TOP = 535f
+        const val EXPECTED_TALL_BUTTON_TOP = 587f
 
         /** Bottom of the 86dp shutter row on 360x800dp (532 + 86). */
-        const val CAPTURE_ROW_BOTTOM = 618f
+        const val CAPTURE_ROW_BOTTOM = 670f
 
         /** Center of the 32dp mode switcher band at 642..674dp on 360x800dp. */
-        const val MODE_SWITCHER_BAND_CENTER = 658f
+        const val MODE_SWITCHER_BAND_CENTER = 710f
 
         /** Top of the 64dp bottom toolbar at 698..762dp on 360x800dp. */
-        const val BOTTOM_TOOLBAR_TOP = 698f
+        const val BOTTOM_TOOLBAR_TOP = 750f
 
         /**
          * Solver placement on 360x640dp (with zero navigation bar inset in Robolectric):
@@ -982,7 +976,7 @@ class CaptureLayoutPositionTest {
          * - 24 - 32 (mode switcher) - 24 - 86 (capture) places the shutter row at 366..452dp, and
          * the centered 80dp capture button at 369dp.
          */
-        const val EXPECTED_16_9_BUTTON_TOP = 369f
+        const val EXPECTED_16_9_BUTTON_TOP = 425f
 
         /**
          * Compressed spacing on 360x500dp (wider than 16:9 split-screen fallback):

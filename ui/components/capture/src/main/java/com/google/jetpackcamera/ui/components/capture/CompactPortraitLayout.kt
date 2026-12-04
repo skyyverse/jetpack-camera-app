@@ -15,9 +15,16 @@
  */
 package com.google.jetpackcamera.ui.components.capture
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,33 +47,49 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -236,6 +259,7 @@ internal fun CompactPortraitLayout(
     val indicatorRow = slots.topBar
     val captureModeToggle = slots.captureModeToggle
     val captureModeCarousel = slots.captureModeCarousel
+    val captureModeSelector = slots.captureModeSelector
     val snackBar = slots.snackBar
     val topStartContent = slots.topStartContent
     val viewfinderTopEndContent = slots.viewfinderTopEndContent
@@ -253,168 +277,270 @@ internal fun CompactPortraitLayout(
         LocalOverlapTargetBounds provides overlapTargetBounds,
         LocalActiveCaptureLayout provides "CompactPortraitLayout"
     ) {
+        val minTouchTarget = LocalMinimumInteractiveComponentSize.current
+            .takeOrElse { CompactPortraitTokens.DefaultMinTouchTarget }
+        val (panelTopOffset, _) = computeTopBarMetrics(
+            includeStatusBarsInTopBar = includeStatusBarsInTopBar,
+            minTouchTarget = minTouchTarget
+        )
         Box(
             modifier = modifier
                 .fillMaxSize()
                 .testTag(COMPACT_CONTROLS_TAG)
         ) {
-            QuickSettingsBottomSheetScaffold(
-                modifier = Modifier.fillMaxSize(),
-                state = state,
-                onDismissQuickSettings = onDismissQuickSettings,
-                sheetContent = {
-                    CompositionLocalProvider(LocalLayoutDirection provides localeDirection) {
-                        OverlapAwareCaptureSlot(
-                            orientation = Orientation.Vertical,
-                            controlSize = ControlSize.Standard,
-                            content = slots.quickSettingsOverlay
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
+                var isErrorDialogPlaced by remember { mutableStateOf(false) }
+                val isErrorModalActive = isErrorDialogShowing || isErrorDialogPlaced
+                val isSheetVisible = state.isQuickSettingsOpen
+                val isModalOpen = isSheetVisible || isErrorModalActive
+
+                val windowAspectRatio = maxHeight.value / maxWidth.value
+                val isHandheldPortrait =
+                    windowAspectRatio >= CompactPortraitTokens.PORTRAIT_ASPECT_RATIO_THRESHOLD
+                if (isHandheldPortrait) {
+                    AdaptivePortraitCaptureLayout(
+                        windowWidth = maxWidth,
+                        windowHeight = maxHeight,
+                        includeStatusBarsInTopBar = includeStatusBarsInTopBar,
+                        isSlim = isSlim,
+                        controlsVisible = controlsVisible,
+                        modifier = Modifier.suppressBackgroundForModal(isModalOpen),
+                        viewfinder = viewfinder,
+                        topStartContent = topStartContent,
+                        viewfinderTopEndContent = viewfinderTopEndContent,
+                        onRequiresImmersiveChange = onRequiresImmersiveChange,
+                        indicatorRow = indicatorRow,
+                        topBarLeadingContent = topBarLeadingContent,
+                        elapsedTimeDisplay = elapsedTimeDisplay,
+                        zoomControls = zoomLevelDisplay,
+                        imageWell = imageWell,
+                        captureButton = captureButton,
+                        flipCameraButton = flipCameraButton,
+                        captureModeCarousel = captureModeCarousel,
+                        captureModeSelector = captureModeSelector,
+                        quickSettingsToggleButton = quickSettingsButton,
+                        captureModeToggleSwitch = captureModeToggle,
+                        snackbarHost = { hostModifier ->
+                            PillSnackbarHost(
+                                snackbarHostState = state.snackbarHostState,
+                                modifier = hostModifier
+                            )
+                        }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .suppressBackgroundForModal(isModalOpen)
+                            .windowInsetsPadding(
+                                WindowInsets.systemBarsIgnoringVisibility
+                                    .union(WindowInsets.displayCutout)
+                            )
+                    ) {
+                        CompositionLocalProvider(
+                            LocalLayoutDirection provides localeDirection
+                        ) {
+                            snackBar(Modifier, state.snackbarHostState)
+                        }
+                    }
+                } else {
+                    Column(modifier = Modifier.suppressBackgroundForModal(isModalOpen)) {
+                        val minTouchTarget = LocalMinimumInteractiveComponentSize.current
+                            .takeOrElse { CompactPortraitTokens.DefaultMinTouchTarget }
+                        val (topBarHeight, topBarTopPadding) = computeTopBarMetrics(
+                            includeStatusBarsInTopBar = includeStatusBarsInTopBar,
+                            minTouchTarget = minTouchTarget
                         )
+                        CompactTopBarBox(
+                            topBarHeight = topBarHeight,
+                            topBarTopPadding = topBarTopPadding,
+                            indicatorRow = indicatorRow,
+                            topBarLeadingContent = topBarLeadingContent
+                        )
+                        Box {
+                            viewfinder(Modifier)
+                            OverlapAwareStyleProvider(Modifier.align(Alignment.TopStart)) {
+                                topStartContent(Modifier)
+                            }
+                            OverlapAwareStyleProvider(Modifier.align(Alignment.TopEnd)) {
+                                viewfinderTopEndContent(Modifier)
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .suppressBackgroundForModal(isModalOpen)
+                            .windowInsetsPadding(
+                                WindowInsets.systemBarsIgnoringVisibility
+                                    .union(WindowInsets.displayCutout)
+                            )
+                    ) {
+                        if (controlsVisible) {
+                            VerticalMaterialControls(
+                                isSlim = isSlim,
+                                captureButton = captureButton,
+                                imageWell = imageWell,
+                                flipCameraButton = flipCameraButton,
+                                quickSettingsToggleButton = quickSettingsButton,
+                                captureModeToggleSwitch = captureModeToggle,
+                                captureModeCarousel = captureModeCarousel,
+                                zoomControls = zoomLevelDisplay,
+                                elapsedTimeDisplay = elapsedTimeDisplay,
+                                snackbarHost = { hostModifier ->
+                                    PillSnackbarHost(
+                                        snackbarHostState = state.snackbarHostState,
+                                        modifier = hostModifier
+                                    )
+                                }
+                            )
+                        }
+                        CompositionLocalProvider(
+                            LocalLayoutDirection provides localeDirection
+                        ) {
+                            snackBar(Modifier, state.snackbarHostState)
+                        }
                     }
                 }
-            ) { isSheetVisible ->
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black)
-                ) {
-                    var isErrorDialogPlaced by remember { mutableStateOf(false) }
-                    val isErrorModalActive = isErrorDialogShowing || isErrorDialogPlaced
-                    val isModalOpen = isSheetVisible || isErrorModalActive
 
-                    val windowAspectRatio = maxHeight.value / maxWidth.value
-                    val isHandheldPortrait =
-                        windowAspectRatio >= CompactPortraitTokens.PORTRAIT_ASPECT_RATIO_THRESHOLD
-                    if (isHandheldPortrait) {
-                        AdaptivePortraitCaptureLayout(
-                            windowWidth = maxWidth,
-                            windowHeight = maxHeight,
-                            includeStatusBarsInTopBar = includeStatusBarsInTopBar,
-                            isSlim = isSlim,
-                            controlsVisible = controlsVisible,
-                            modifier = Modifier.suppressBackgroundForModal(isModalOpen),
-                            viewfinder = viewfinder,
-                            topStartContent = topStartContent,
-                            viewfinderTopEndContent = viewfinderTopEndContent,
-                            onRequiresImmersiveChange = onRequiresImmersiveChange,
-                            indicatorRow = indicatorRow,
-                            topBarLeadingContent = topBarLeadingContent,
-                            elapsedTimeDisplay = elapsedTimeDisplay,
-                            zoomControls = zoomLevelDisplay,
-                            imageWell = imageWell,
-                            captureButton = captureButton,
-                            flipCameraButton = flipCameraButton,
-                            captureModeCarousel = captureModeCarousel,
-                            quickSettingsToggleButton = quickSettingsButton,
-                            captureModeToggleSwitch = captureModeToggle,
-                            snackbarHost = { hostModifier ->
-                                PillSnackbarHost(
-                                    snackbarHostState = state.snackbarHostState,
-                                    modifier = hostModifier
-                                )
-                            }
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .suppressBackgroundForModal(isModalOpen)
-                                .windowInsetsPadding(
-                                    WindowInsets.systemBarsIgnoringVisibility
-                                        .union(WindowInsets.displayCutout)
-                                )
-                        ) {
-                            CompositionLocalProvider(
-                                LocalLayoutDirection provides localeDirection
-                            ) {
-                                snackBar(Modifier, state.snackbarHostState)
-                            }
-                        }
-                    } else {
-                        Column(modifier = Modifier.suppressBackgroundForModal(isModalOpen)) {
-                            val minTouchTarget = LocalMinimumInteractiveComponentSize.current
-                                .takeOrElse { CompactPortraitTokens.DefaultMinTouchTarget }
-                            val (topBarHeight, topBarTopPadding) = computeTopBarMetrics(
-                                includeStatusBarsInTopBar = includeStatusBarsInTopBar,
-                                minTouchTarget = minTouchTarget
-                            )
-                            CompactTopBarBox(
-                                topBarHeight = topBarHeight,
-                                topBarTopPadding = topBarTopPadding,
-                                indicatorRow = indicatorRow,
-                                topBarLeadingContent = topBarLeadingContent
-                            )
-                            Box {
-                                viewfinder(Modifier)
-                                OverlapAwareStyleProvider(Modifier.align(Alignment.TopStart)) {
-                                    topStartContent(Modifier)
-                                }
-                                OverlapAwareStyleProvider(Modifier.align(Alignment.TopEnd)) {
-                                    viewfinderTopEndContent(Modifier)
-                                }
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .suppressBackgroundForModal(isModalOpen)
-                                .windowInsetsPadding(
-                                    WindowInsets.systemBarsIgnoringVisibility
-                                        .union(WindowInsets.displayCutout)
-                                )
-                        ) {
-                            if (controlsVisible) {
-                                VerticalMaterialControls(
-                                    isSlim = isSlim,
-                                    captureButton = captureButton,
-                                    imageWell = imageWell,
-                                    flipCameraButton = flipCameraButton,
-                                    quickSettingsToggleButton = quickSettingsButton,
-                                    captureModeToggleSwitch = captureModeToggle,
-                                    captureModeCarousel = captureModeCarousel,
-                                    zoomControls = zoomLevelDisplay,
-                                    elapsedTimeDisplay = elapsedTimeDisplay,
-                                    snackbarHost = { hostModifier ->
-                                        PillSnackbarHost(
-                                            snackbarHostState = state.snackbarHostState,
-                                            modifier = hostModifier
-                                        )
-                                    }
-                                )
-                            }
-                            CompositionLocalProvider(
-                                LocalLayoutDirection provides localeDirection
-                            ) {
-                                snackBar(Modifier, state.snackbarHostState)
-                            }
-                        }
+                CompositionLocalProvider(LocalLayoutDirection provides localeDirection) {
+                    OverlapAwareStyleProvider(
+                        modifier = Modifier.suppressBackgroundForModal(isModalOpen)
+                    ) {
+                        overlay(Modifier)
                     }
+                }
 
-                    CompositionLocalProvider(LocalLayoutDirection provides localeDirection) {
-                        OverlapAwareStyleProvider(
-                            modifier = Modifier.suppressBackgroundForModal(isModalOpen)
-                        ) {
-                            overlay(Modifier)
-                        }
-                    }
-
-                    if (isSheetVisible && !isErrorModalActive) {
+                if (isSheetVisible && !isErrorModalActive) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = panelTopOffset)
+                            .background(Color.Black.copy(alpha = 0.45f))
+                    ) {
                         QuickSettingsSheetScrim(onDismiss = handleDismissQuickSettings)
                     }
+                }
 
-                    CompositionLocalProvider(LocalLayoutDirection provides localeDirection) {
-                        Box(
-                            modifier = Modifier.onSizeChanged { size ->
-                                isErrorDialogPlaced = size.width > 0 && size.height > 0
-                            }
-                        ) {
-                            errorDialog(Modifier)
+                AnimatedVisibility(
+                    visible = isSheetVisible && !isErrorModalActive,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
+                ) {
+                    HyperOsQuickSettingsPanel(
+                        topOffset = panelTopOffset,
+                        localeDirection = localeDirection,
+                        quickSettingsOverlay = slots.quickSettingsOverlay,
+                        onDismiss = handleDismissQuickSettings
+                    )
+                }
+
+                CompositionLocalProvider(LocalLayoutDirection provides localeDirection) {
+                    Box(
+                        modifier = Modifier.onSizeChanged { size ->
+                            isErrorDialogPlaced = size.width > 0 && size.height > 0
                         }
+                    ) {
+                        errorDialog(Modifier)
                     }
                 }
             }
             // Drawn last and outside of both the inset-padded controls and the bottom sheet so the
             // flash covers the entire window, including system bar and display cutout areas.
             screenFlashOverlay(Modifier)
+        }
+    }
+}
+
+@Composable
+private fun HyperOsQuickSettingsPanel(
+    topOffset: Dp,
+    localeDirection: LayoutDirection,
+    quickSettingsOverlay: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val dismissThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
+    var dragDistance by remember { mutableFloatStateOf(0f) }
+    val dragHandleDescription =
+        stringResource(R.string.hyperos_drag_handle_content_description)
+    val dismissLabel =
+        stringResource(R.string.quick_settings_btn_close_expanded_settings_description)
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!focusRequester.requestFocus()) {
+            focusManager.clearFocus(force = true)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (hasFocus) {
+                focusManager.clearFocus(force = true)
+            }
+        }
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = topOffset + 8.dp, start = 16.dp, end = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xF21C1C1E))
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { dragDistance = 0f },
+                    onDragCancel = { dragDistance = 0f },
+                    onDragEnd = {
+                        if (dragDistance > dismissThresholdPx) {
+                            onDismiss()
+                        }
+                        dragDistance = 0f
+                    },
+                    onVerticalDrag = { _, dragAmount ->
+                        dragDistance += dragAmount
+                    }
+                )
+            }
+            .padding(16.dp)
+            .onFocusChanged { hasFocus = it.hasFocus }
+            .focusRequester(focusRequester)
+            .focusGroup()
+            .testTag(HYPEROS_QUICK_SETTINGS_PANEL)
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .width(36.dp)
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.5f))
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = dismissLabel,
+                    onClick = onDismiss
+                )
+                .testTag(QUICK_SETTINGS_DRAG_HANDLE)
+                .semantics {
+                    contentDescription = dragHandleDescription
+                    dismiss(dismissLabel) {
+                        onDismiss()
+                        true
+                    }
+                }
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides localeDirection) {
+            OverlapAwareCaptureSlot(
+                orientation = Orientation.Horizontal,
+                controlSize = ControlSize.Standard,
+                content = quickSettingsOverlay
+            )
         }
     }
 }
@@ -669,6 +795,7 @@ internal fun AdaptivePortraitCaptureLayout(
     captureButton: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit,
     flipCameraButton: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit,
     captureModeCarousel: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit,
+    captureModeSelector: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit,
     quickSettingsToggleButton: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit,
     captureModeToggleSwitch: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit,
     controlsVisible: Boolean,
@@ -720,7 +847,11 @@ internal fun AdaptivePortraitCaptureLayout(
     // contractually the row's *reserved* height, so that showing or hiding a row's content never
     // moves the rows around it.
     val spec = remember(minTouchTarget) {
-        CameraLayoutDefaults.spec(minInteractiveTouchTarget = minTouchTarget)
+        CameraLayoutDefaults.spec(
+            minInteractiveTouchTarget = minTouchTarget,
+            bottomToolbarHeight = 0.dp,
+            zoomBarHeight = 96.dp
+        )
     }
     val solution = remember(spec, window) { CameraLayoutSolver.solve(spec, window) }
 
@@ -770,8 +901,27 @@ internal fun AdaptivePortraitCaptureLayout(
                         modifier = Modifier.layoutId(CaptureSlotId.ZoomBar),
                         contentAlignment = Alignment.Center
                     ) {
-                        OverlapAwareStyleProvider(orientation = Orientation.Horizontal) {
-                            zoomControls(Modifier)
+                        val zoomControlSize = if (isSlim) {
+                            ControlSize.Mini
+                        } else {
+                            ControlSize.Standard
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OverlapAwareStyleProvider(
+                                orientation = Orientation.Horizontal,
+                                controlSize = zoomControlSize
+                            ) {
+                                zoomControls(Modifier)
+                            }
+                            OverlapAwareStyleProvider(
+                                orientation = Orientation.Horizontal,
+                                controlSize = zoomControlSize
+                            ) {
+                                captureModeSelector(Modifier)
+                            }
                         }
                     }
 
@@ -792,21 +942,9 @@ internal fun AdaptivePortraitCaptureLayout(
                         contentAlignment = Alignment.Center
                     ) {
                         OverlapAwareStyleProvider(orientation = Orientation.Horizontal) {
-                            captureModeCarousel(Modifier)
-                        }
-                        OverlapAwareStyleProvider(orientation = Orientation.Horizontal) {
                             elapsedTimeDisplay(Modifier)
                         }
                     }
-
-                    CompactBottomToolbar(
-                        bottomBarDirection = bottomBarDirection,
-                        localeDirection = localeDirection,
-                        controlSize = if (isSlim) ControlSize.Mini else ControlSize.Standard,
-                        quickSettingsToggleButton = quickSettingsToggleButton,
-                        captureModeToggleSwitch = captureModeToggleSwitch,
-                        modifier = Modifier.layoutId(CaptureSlotId.BottomToolbar)
-                    )
                 }
             }
         ) { measurables, constraints ->

@@ -233,4 +233,24 @@
     <string name="camera_error_removed_title">Camera not found</string>
     <!-- Dialog body text shown under "Camera not found" (camera_error_removed_title) instructing the user to check whether the camera is connected. "Camera" is a generic term. [CHAR LIMIT=NONE] -->
     <string name="camera_error_removed_body">Check if the camera is connected</string>
+
+    <!-- HyperOS-style capture chrome -->
+    <string name="hyperos_video_settings_title">Video settings</string>
+    <string name="hyperos_video_settings_resolution">Resolution</string>
+    <string name="hyperos_video_settings_frame_rate">Frame rate</string>
+    <string name="hyperos_video_settings_content_description">Video resolution and frame rate</string>
+    <string name="hyperos_video_settings_close">Close</string>
+    <string name="hyperos_video_quality_auto">Auto</string>
+    <string name="hyperos_video_quality_sd" translatable="false">480</string>
+    <string name="hyperos_video_quality_hd" translatable="false">720</string>
+    <string name="hyperos_video_quality_fhd" translatable="false">1080</string>
+    <string name="hyperos_video_quality_uhd" translatable="false">4K</string>
+    <string name="hyperos_frame_rate_auto" translatable="false">AUTO</string>
+    <string name="hyperos_frame_rate_value" translatable="false">%1$d</string>
+    <string name="hyperos_video_quality_frame_rate_format" translatable="false">%1$s · %2$s</string>
+    <string name="hyperos_quick_settings_title">Settings</string>
+    <string name="hyperos_settings_content_description">More settings</string>
+    <string name="hyperos_drag_handle_content_description">Drag handle. Double tap to close settings</string>
+    <string name="hyperos_aspect_ratio_content_description">Aspect ratio: %1$s</string>
+    <string name="hyperos_mode_selector_content_description">Capture mode</string>
 </resources>

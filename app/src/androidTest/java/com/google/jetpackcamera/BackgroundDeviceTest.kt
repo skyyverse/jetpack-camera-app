@@ -29,16 +29,16 @@ import androidx.test.uiautomator.Until
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.TruthJUnit.assume
 import com.google.jetpackcamera.core.common.ignoreResult
+import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.settings.ui.BTN_DIALOG_STREAM_CONFIG_OPTION_MULTI_STREAM_CAPTURE_TAG
 import com.google.jetpackcamera.settings.ui.BTN_DIALOG_STREAM_CONFIG_OPTION_SINGLE_STREAM_TAG
 import com.google.jetpackcamera.settings.ui.BTN_OPEN_DIALOG_SETTING_STREAM_CONFIG_TAG
 import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_1_1_BUTTON
 import com.google.jetpackcamera.utils.APP_START_TIMEOUT_MILLIS
 import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
 import com.google.jetpackcamera.utils.assumeFlipCameraAvailable
 import com.google.jetpackcamera.utils.runMainActivityScenarioTest
-import com.google.jetpackcamera.utils.visitQuickSettings
+import com.google.jetpackcamera.utils.setAspectRatio
 import com.google.jetpackcamera.utils.visitSettingDialog
 import com.google.jetpackcamera.utils.visitSettingsScreen
 import com.google.jetpackcamera.utils.waitForCaptureButton
@@ -104,12 +104,7 @@ class BackgroundDeviceTest {
         // Wait for the capture button to be displayed
         composeTestRule.waitForCaptureButton()
 
-        composeTestRule.visitQuickSettings {
-            // Click the 1:1 ratio button
-            onNodeWithTag(QUICK_SETTINGS_RATIO_1_1_BUTTON)
-                .assertExists()
-                .performClick()
-        }
+        composeTestRule.setAspectRatio(AspectRatio.ONE_ONE)
 
         backgroundThenForegroundApp()
     }

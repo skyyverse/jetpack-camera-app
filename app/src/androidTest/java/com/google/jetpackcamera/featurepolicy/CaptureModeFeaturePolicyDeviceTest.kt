@@ -16,8 +16,6 @@
 package com.google.jetpackcamera.featurepolicy
 
 import android.provider.MediaStore
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -29,17 +27,17 @@ import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
 import com.google.jetpackcamera.settings.model.OptionVisibility
 import com.google.jetpackcamera.settings.model.SettingConfig
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_IMAGE_ONLY
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_STANDARD
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_VIDEO_ONLY
 import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_MODE_TOGGLE_BUTTON
+import com.google.jetpackcamera.ui.components.capture.HYPEROS_MODE_SELECTOR
+import com.google.jetpackcamera.ui.components.capture.R as CaptureR
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_CAPTURE_MODE
 import com.google.jetpackcamera.ui.uistateadapter.capture.R as StateR
 import com.google.jetpackcamera.utils.IMAGE_CAPTURE_TIMEOUT_MILLIS
 import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
 import com.google.jetpackcamera.utils.getCaptureModeToggleState
 import com.google.jetpackcamera.utils.getCurrentCaptureMode
+import com.google.jetpackcamera.utils.getQuickSettingValue
+import com.google.jetpackcamera.utils.getResString
 import com.google.jetpackcamera.utils.isCaptureModeToggleEnabled
 import com.google.jetpackcamera.utils.runMainActivityMediaStoreAutoDeleteScenarioTest
 import com.google.jetpackcamera.utils.runMainActivityScenarioTest
@@ -117,7 +115,10 @@ internal class CaptureModeFeaturePolicyDeviceTest {
             composeTestRule.waitForCaptureButton()
             composeTestRule.visitQuickSettings {
                 assertThat(getCurrentCaptureMode()).isEqualTo(CaptureMode.STANDARD)
-                onNodeWithTag(BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_STANDARD).assertIsOn()
+                assertThat(getQuickSettingValue(ROW_QUICK_SETTINGS_CAPTURE_MODE))
+                    .isEqualTo(
+                        getResString(CaptureR.string.quick_settings_text_capture_mode_standard)
+                    )
             }
         }
     }
@@ -139,7 +140,7 @@ internal class CaptureModeFeaturePolicyDeviceTest {
 
         runMainActivityScenarioTest {
             composeTestRule.waitForCaptureButton()
-            composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+            composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
             composeTestRule.visitQuickSettings {
                 onNodeWithTag(ROW_QUICK_SETTINGS_CAPTURE_MODE).assertDoesNotExist()
             }
@@ -157,7 +158,7 @@ internal class CaptureModeFeaturePolicyDeviceTest {
 
         runMainActivityScenarioTest {
             composeTestRule.waitForCaptureButton()
-            composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+            composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
             composeTestRule.visitQuickSettings {
                 onNodeWithTag(ROW_QUICK_SETTINGS_CAPTURE_MODE).assertDoesNotExist()
             }
@@ -183,12 +184,11 @@ internal class CaptureModeFeaturePolicyDeviceTest {
 
         runMainActivityScenarioTest {
             composeTestRule.waitForCaptureButton()
-            composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+            // Only the photo mode is selectable, so the mode selector is hidden.
+            composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
             composeTestRule.visitQuickSettings {
                 onNodeWithTag(ROW_QUICK_SETTINGS_CAPTURE_MODE).assertExists()
-                onNodeWithTag(
-                    BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_VIDEO_ONLY
-                ).assertIsNotEnabled()
+                assertThat(getCurrentCaptureMode()).isEqualTo(CaptureMode.STANDARD)
             }
         }
     }
@@ -206,12 +206,11 @@ internal class CaptureModeFeaturePolicyDeviceTest {
 
         runMainActivityScenarioTest {
             composeTestRule.waitForCaptureButton()
-            composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+            // Only the video mode is selectable, so the mode selector is hidden.
+            composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
             composeTestRule.visitQuickSettings {
                 onNodeWithTag(ROW_QUICK_SETTINGS_CAPTURE_MODE).assertExists()
-                onNodeWithTag(
-                    BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_IMAGE_ONLY
-                ).assertIsNotEnabled()
+                assertThat(getCurrentCaptureMode()).isEqualTo(CaptureMode.STANDARD)
             }
         }
     }

@@ -52,7 +52,7 @@ import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_DROP_DOWN
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_CAPTURE_MODE
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_HDR
-import com.google.jetpackcamera.ui.components.capture.carouselOptionTag
+import com.google.jetpackcamera.ui.components.capture.hyperosModeOptionTag
 import com.google.jetpackcamera.ui.uistateadapter.capture.R as StateR
 import com.google.jetpackcamera.utils.DEFAULT_TIMEOUT_MILLIS
 import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
@@ -90,7 +90,7 @@ class ConcurrentCameraTest {
     fun concurrentCameraMode_canBeEnabled() = runConcurrentCameraScenarioTest {
         with(composeTestRule) {
             selectConcurrentCameraSubMode(enabled = true)
-            onNodeWithTag(CONCURRENT_SUB_MODE_ID.carouselOptionTag)
+            onNodeWithTag(concurrentModeOptionTag())
                 .assertExists()
                 .assertIsSelected()
 
@@ -105,7 +105,7 @@ class ConcurrentCameraTest {
         with(composeTestRule) {
             selectConcurrentCameraSubMode(enabled = true)
             selectConcurrentCameraSubMode(enabled = false)
-            onNodeWithTag(CaptureSubModeId.DEFAULT.carouselOptionTag)
+            onNodeWithTag(defaultVideoModeOptionTag())
                 .assertExists()
                 .assertIsSelected()
         }
@@ -125,7 +125,7 @@ class ConcurrentCameraTest {
             waitForCaptureButton()
             assertThat(getCurrentLensFacing()).isEqualTo(initialLensFacing.flip())
             // Dual camera stays active after the flip
-            onNodeWithTag(CONCURRENT_SUB_MODE_ID.carouselOptionTag).assertIsSelected()
+            onNodeWithTag(concurrentModeOptionTag()).assertIsSelected()
         }
     }
 
@@ -216,7 +216,7 @@ class ConcurrentCameraTest {
                 }
 
                 selectConcurrentCameraSubMode(enabled = false)
-                onNodeWithTag(CONCURRENT_SUB_MODE_ID.carouselOptionTag).assertIsNotSelected()
+                onNodeWithTag(concurrentModeOptionTag()).assertIsNotSelected()
                 visitSettingsScreen {
                     waitUntil(DEFAULT_TIMEOUT_MILLIS) {
                         !onNodeWithTag(BTN_OPEN_DIALOG_SETTING_STREAM_CONFIG_TAG)
@@ -304,7 +304,7 @@ class ConcurrentCameraTest {
                 composeTestRule.setCaptureMode(CaptureMode.VIDEO_ONLY)
                 composeTestRule.waitForCaptureModeToggleState(CaptureMode.VIDEO_ONLY)
             }
-            composeTestRule.waitForNodeWithTag(CONCURRENT_SUB_MODE_ID.carouselOptionTag)
+            composeTestRule.waitForNodeWithTag(concurrentModeOptionTag())
 
             block()
         }
@@ -319,6 +319,16 @@ class ConcurrentCameraTest {
             runMainActivityScenarioTest(block = wrappedBlock)
         }
     }
+
+    private fun concurrentModeOptionTag(): String = hyperosModeOptionTag(
+        captureMode = CaptureMode.VIDEO_ONLY.name,
+        subModeId = CONCURRENT_SUB_MODE_ID.value
+    )
+
+    private fun defaultVideoModeOptionTag(): String = hyperosModeOptionTag(
+        captureMode = CaptureMode.VIDEO_ONLY.name,
+        subModeId = CaptureSubModeId.DEFAULT.value
+    )
 
     private fun deviceSupportsConcurrentFrontAndBack(): Boolean {
         val context = ApplicationProvider.getApplicationContext<Context>()

@@ -570,17 +570,13 @@ class SideRailCaptureLayoutsTest {
                 observedDirections["flipCameraButton"] = LocalLayoutDirection.current
                 baseSlots.flipCameraButton(this, mod)
             },
-            captureModeCarousel = { mod ->
-                observedDirections["captureModeCarousel"] = LocalLayoutDirection.current
-                baseSlots.captureModeCarousel(this, mod)
-            },
-            quickSettingsButton = { mod ->
-                observedDirections["quickSettingsButton"] = LocalLayoutDirection.current
-                baseSlots.quickSettingsButton(this, mod)
-            },
-            captureModeToggle = { mod ->
-                observedDirections["captureModeToggle"] = LocalLayoutDirection.current
-                baseSlots.captureModeToggle(this, mod)
+            captureModeSelector = { mod ->
+                observedDirections["captureModeSelector"] = LocalLayoutDirection.current
+                Box(
+                    modifier = mod
+                        .testTag(HYPEROS_MODE_SELECTOR)
+                        .size(width = 120.dp, height = 32.dp)
+                )
             }
         )
 
@@ -609,8 +605,7 @@ class SideRailCaptureLayoutsTest {
             ELAPSED_TIME_TAG,
             ZOOM_BUTTON_ROW_TAG,
             CAPTURE_BUTTON,
-            CAPTURE_MODE_CAROUSEL,
-            CAPTURE_MODE_TOGGLE_BUTTON
+            HYPEROS_MODE_SELECTOR
         )
         val ltrTops = verticalOrderTags.map { boundsOf(it).top.value }
 
@@ -623,12 +618,6 @@ class SideRailCaptureLayoutsTest {
             .isLessThan(boundsOf(CAPTURE_BUTTON).left.value)
         assertThat(boundsOf(FLIP_CAMERA_BUTTON).left.value)
             .isGreaterThan(boundsOf(CAPTURE_BUTTON).right.value)
-        val defaultQsCenter =
-            (
-                boundsOf(QUICK_SETTINGS_DROP_DOWN).left.value +
-                    boundsOf(QUICK_SETTINGS_DROP_DOWN).right.value
-                ) / 2f
-        assertThat(defaultQsCenter).isLessThan(412f / 2f)
 
         observedDirections.forEach { (slotName, dir) ->
             assertWithMessage("Compact slot $slotName must receive LayoutDirection.Rtl")
@@ -647,12 +636,6 @@ class SideRailCaptureLayoutsTest {
             .isLessThan(boundsOf(CAPTURE_BUTTON).left.value)
         assertThat(boundsOf(IMAGE_WELL_TAG).left.value)
             .isGreaterThan(boundsOf(CAPTURE_BUTTON).right.value)
-        val mirroredQsCenter =
-            (
-                boundsOf(QUICK_SETTINGS_DROP_DOWN).left.value +
-                    boundsOf(QUICK_SETTINGS_DROP_DOWN).right.value
-                ) / 2f
-        assertThat(mirroredQsCenter).isGreaterThan(412f / 2f)
 
         observedDirections.forEach { (slotName, dir) ->
             assertWithMessage("Mirrored compact slot $slotName must receive LayoutDirection.Rtl")

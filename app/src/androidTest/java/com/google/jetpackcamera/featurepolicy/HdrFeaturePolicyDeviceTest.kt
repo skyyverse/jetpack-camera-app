@@ -16,7 +16,6 @@
 package com.google.jetpackcamera.featurepolicy
 
 import android.content.pm.PackageManager
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -24,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.TruthJUnit.assume
 import com.google.jetpackcamera.AppModule
 import com.google.jetpackcamera.model.CaptureMode
@@ -33,13 +33,13 @@ import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
 import com.google.jetpackcamera.settings.model.OptionVisibility
 import com.google.jetpackcamera.settings.model.SettingConfig
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_HDR_OPTION_ON
 import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_HDR
 import com.google.jetpackcamera.utils.DEFAULT_TIMEOUT_MILLIS
 import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
 import com.google.jetpackcamera.utils.assumeFlipCameraAvailable
 import com.google.jetpackcamera.utils.getCurrentLensFacing
+import com.google.jetpackcamera.utils.isHdrEnabled
 import com.google.jetpackcamera.utils.runMainActivityScenarioTest
 import com.google.jetpackcamera.utils.visitQuickSettings
 import com.google.jetpackcamera.utils.waitForCaptureButton
@@ -111,7 +111,7 @@ internal class HdrFeaturePolicyDeviceTest(
                 val hdrExists = onAllNodesWithTag(ROW_QUICK_SETTINGS_HDR)
                     .fetchSemanticsNodes().isNotEmpty()
                 if (hdrExists) {
-                    onNodeWithTag(BTN_QUICK_SETTINGS_HDR_OPTION_ON).assertIsOn()
+                    assertThat(isHdrEnabled()).isTrue()
                 } else {
                     onNodeWithTag(ROW_QUICK_SETTINGS_HDR).assertDoesNotExist()
                 }
@@ -132,7 +132,7 @@ internal class HdrFeaturePolicyDeviceTest(
                 val hdrExists = onAllNodesWithTag(ROW_QUICK_SETTINGS_HDR)
                     .fetchSemanticsNodes().isNotEmpty()
                 if (hdrExists) {
-                    onNodeWithTag(BTN_QUICK_SETTINGS_HDR_OPTION_ON).assertIsOn()
+                    assertThat(isHdrEnabled()).isTrue()
                 } else {
                     onNodeWithTag(ROW_QUICK_SETTINGS_HDR).assertDoesNotExist()
                 }

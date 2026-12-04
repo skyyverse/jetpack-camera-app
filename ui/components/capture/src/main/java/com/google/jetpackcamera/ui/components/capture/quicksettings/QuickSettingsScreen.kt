@@ -37,6 +37,7 @@ import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_BOTTOM_SHEET
 import com.google.jetpackcamera.ui.components.capture.R
 import com.google.jetpackcamera.ui.components.capture.quicksettings.ui.AspectRatioRow
@@ -186,6 +187,15 @@ internal class NoOpQuickSettingsController : QuickSettingsController {
     override fun setCaptureMode(captureMode: CaptureMode) {}
 
     override fun setCaptureSubMode(captureSubModeId: CaptureSubModeId) {}
+
+    override fun setVideoQuality(videoQuality: VideoQuality) {}
+
+    override fun setTargetFrameRate(targetFrameRate: Int) {}
+
+    override fun setCaptureModeAndSubMode(
+        captureMode: CaptureMode,
+        captureSubModeId: CaptureSubModeId
+    ) {}
 }
 
 @Preview

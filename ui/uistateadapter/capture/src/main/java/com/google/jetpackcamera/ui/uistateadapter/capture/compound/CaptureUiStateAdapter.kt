@@ -24,11 +24,13 @@ import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
 import com.google.jetpackcamera.settings.model.CameraSystemConstraints
+import com.google.jetpackcamera.settings.model.forCurrentLens
 import com.google.jetpackcamera.ui.uistate.SingleSelectableUiState
 import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
 import com.google.jetpackcamera.ui.uistate.capture.AudioUiState
 import com.google.jetpackcamera.ui.uistate.capture.CameraErrorUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
+import com.google.jetpackcamera.ui.uistate.capture.CaptureModeOption
 import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureSubModeUiState
@@ -46,6 +48,7 @@ import com.google.jetpackcamera.ui.uistate.capture.ZoomUiState
 import com.google.jetpackcamera.ui.uistate.capture.compound.CaptureUiState
 import com.google.jetpackcamera.ui.uistate.capture.compound.PreviewDisplayUiState
 import com.google.jetpackcamera.ui.uistate.capture.compound.QuickSettingsUiState
+import com.google.jetpackcamera.ui.uistateadapter.capture.R
 import com.google.jetpackcamera.ui.uistateadapter.capture.from
 import com.google.jetpackcamera.ui.uistateadapter.capture.updateFrom
 import java.util.concurrent.TimeUnit
@@ -121,6 +124,66 @@ fun captureUiState(
             externalCaptureMode = externalCaptureMode,
             optionVisibility = effectiveFeaturePolicy?.captureMode?.visibility
         )
+        val currentLensConstraints = systemConstraints.forCurrentLens(cameraAppSettings)
+        val supportedVideoQualities = currentLensConstraints
+            ?.supportedVideoQualitiesMap
+            ?.get(cameraAppSettings.dynamicRange)
+            ?.distinct()
+            .orEmpty()
+        val supportedFrameRates = currentLensConstraints
+            ?.supportedFixedFrameRates
+            ?.sorted()
+            .orEmpty()
+        val selectableCaptureModes = (captureModeUiState as? CaptureModeUiState.Available)
+            ?.availableCaptureModes
+            ?.filterIsInstance<SingleSelectableUiState.SelectableUi<CaptureMode>>()
+            ?.map { it.value }
+            ?.toSet()
+            .orEmpty()
+        val availableCaptureModeOptions = buildList {
+            if (CaptureMode.IMAGE_ONLY in selectableCaptureModes) {
+                add(
+                    CaptureModeOption(
+                        captureMode = CaptureMode.IMAGE_ONLY,
+                        subModeId = CaptureSubModeId.DEFAULT,
+                        labelResId = R.string.capture_mode_photo_default
+                    )
+                )
+            }
+            if (CaptureMode.VIDEO_ONLY in selectableCaptureModes) {
+                add(
+                    CaptureModeOption(
+                        captureMode = CaptureMode.VIDEO_ONLY,
+                        subModeId = CaptureSubModeId.DEFAULT,
+                        labelResId = R.string.capture_mode_video_default
+                    )
+                )
+            }
+            if (currentLensConstraints != null) {
+                systemConstraints.captureSubModeDescriptors.values
+                    .asSequence()
+                    .filter { descriptor ->
+                        descriptor.id != CaptureSubModeId.DEFAULT &&
+                            descriptor.id in currentLensConstraints.supportedCaptureSubModes &&
+                            descriptor.parentCaptureMode in selectableCaptureModes
+                    }
+                    .sortedWith(
+                        compareBy(
+                            { it.parentCaptureMode != CaptureMode.IMAGE_ONLY },
+                            { it.sortOrder }
+                        )
+                    )
+                    .forEach { descriptor ->
+                        add(
+                            CaptureModeOption(
+                                captureMode = descriptor.parentCaptureMode,
+                                subModeId = descriptor.id,
+                                labelResId = descriptor.labelResId
+                            )
+                        )
+                    }
+            }
+        }
         val flipLensUiState = FlipLensUiState.from(
             cameraAppSettings,
             systemConstraints
@@ -189,6 +252,11 @@ fun captureUiState(
             } else {
                 VideoQuality.UNSPECIFIED
             },
+            targetFrameRate = cameraAppSettings.targetFrameRate,
+            supportedVideoQualities = supportedVideoQualities,
+            supportedFrameRates = supportedFrameRates,
+            captureMode = cameraAppSettings.captureMode,
+            availableCaptureModeOptions = availableCaptureModeOptions,
             audioUiState = AudioUiState.from(
                 cameraAppSettings,
                 roundedCameraState

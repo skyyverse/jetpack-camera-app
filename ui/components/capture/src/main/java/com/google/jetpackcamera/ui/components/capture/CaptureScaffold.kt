@@ -64,6 +64,7 @@ import com.google.jetpackcamera.core.camera.VideoRecordingState
 import com.google.jetpackcamera.model.CameraError
 import com.google.jetpackcamera.model.CameraZoomRatio
 import com.google.jetpackcamera.model.CaptureMode
+import com.google.jetpackcamera.model.CaptureSubModeId
 import com.google.jetpackcamera.model.ExternalCaptureMode
 import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.model.LensToZoom
@@ -896,11 +897,22 @@ fun CaptureScaffold(
     snackBarController: SnackBarController? = null,
     screenFlashController: ScreenFlashController? = null,
     topBar: @Composable CaptureSlotScope.(Modifier) -> Unit = { slotModifier ->
-        CaptureScaffoldDefaults.TopBar(
-            uiState = captureUiState,
-            modifier = slotModifier,
-            orientation = orientation
-        )
+        if (orientation == Orientation.Horizontal) {
+            HyperOsTopBar(
+                uiState = captureUiState,
+                quickSettingsController = quickSettingsController,
+                isQuickSettingsOpen = isQuickSettingsOpen,
+                isRecording = isRecording,
+                onToggleQuickSettings = ::toggleQuickSettings,
+                modifier = slotModifier
+            )
+        } else {
+            CaptureScaffoldDefaults.TopBar(
+                uiState = captureUiState,
+                modifier = slotModifier,
+                orientation = orientation
+            )
+        }
     },
     captureButton: @Composable CaptureSlotScope.(Modifier) -> Unit = { slotModifier ->
         val currentUiState by rememberUpdatedState(captureUiState)
@@ -963,6 +975,22 @@ fun CaptureScaffold(
             modifier = slotModifier
         )
     },
+    captureModeSelector: @Composable CaptureSlotScope.(Modifier) -> Unit = { slotModifier ->
+        val currentUiState by rememberUpdatedState(captureUiState)
+        val readyState = remember { derivedStateOf { currentUiState() } }
+        val ready = readyState.value
+        HyperOsModeSelector(
+            options = ready.availableCaptureModeOptions,
+            selectedCaptureMode = ready.captureMode,
+            selectedSubModeId = (ready.captureSubModeUiState as? CaptureSubModeUiState.Available)
+                ?.selectedSubMode
+                ?: CaptureSubModeId.DEFAULT,
+            onSelect = { captureMode, subModeId ->
+                quickSettingsController?.setCaptureModeAndSubMode(captureMode, subModeId)
+            },
+            modifier = slotModifier
+        )
+    },
     quickSettingsButton: @Composable CaptureSlotScope.(Modifier) -> Unit = { slotModifier ->
         val currentUiState by rememberUpdatedState(captureUiState)
         val quickSettingsState = remember {
@@ -990,15 +1018,26 @@ fun CaptureScaffold(
         val quickSettingsState = remember {
             derivedStateOf { currentUiState().quickSettingsUiState }
         }
-        CaptureScaffoldDefaults.QuickSettings(
-            uiState = quickSettingsState.value,
-            controller = quickSettingsController,
-            onNavigateToSettings = {
-                dismissQuickSettings()
-                onNavigateToSettings()
-            },
-            modifier = slotModifier
-        )
+        val ready = currentUiState()
+        val resolvedQuickSettingsState = quickSettingsState.value
+        if (resolvedQuickSettingsState is QuickSettingsUiState.Available &&
+            quickSettingsController != null
+        ) {
+            HyperOsQuickSettingsGrid(
+                quickSettingsUiState = resolvedQuickSettingsState,
+                captureMode = ready.captureMode,
+                selectedVideoQuality = ready.videoQuality,
+                supportedVideoQualities = ready.supportedVideoQualities,
+                selectedTargetFrameRate = ready.targetFrameRate,
+                supportedFrameRates = ready.supportedFrameRates,
+                controller = quickSettingsController,
+                onNavigateToSettings = {
+                    dismissQuickSettings()
+                    onNavigateToSettings()
+                },
+                modifier = slotModifier
+            )
+        }
     },
     errorDialog: (@Composable (error: CameraError, onDismiss: () -> Unit) -> Unit)? =
         { error, onDismiss ->
@@ -1405,6 +1444,21 @@ fun CaptureScaffold(
                     onSetAbsoluteZoom = onSetAbsoluteZoom
                 )
                 slotScope.captureModeCarousel(slotModifier)
+            }
+        },
+        captureModeSelector = { slotModifier ->
+            if (isVideoRecordingInactive.value && !isElapsedTimeOccupyingSlot.value) {
+                val slotScope = rememberCaptureSlotScope(
+                    overlayScope = this,
+                    isRecordingState = isVideoRecordingActive,
+                    scaffoldState = state,
+                    onToggleQuickSettings = onToggleQuickSettings,
+                    onDismissQuickSettings = onDismissQuickSettings,
+                    onIncrementZoom = onIncrementZoom,
+                    onAnimateZoomTo = onAnimateZoomTo,
+                    onSetAbsoluteZoom = onSetAbsoluteZoom
+                )
+                slotScope.captureModeSelector(slotModifier)
             }
         },
         controlsVisible = controlsVisible && !blocksPreview,

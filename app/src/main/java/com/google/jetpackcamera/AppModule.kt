@@ -47,7 +47,7 @@ object AppModule {
      */
     @Provides
     @DefaultCaptureModeOverride
-    fun providesDefaultCaptureModeOverride(): CaptureMode = CaptureMode.STANDARD
+    fun providesDefaultCaptureModeOverride(): CaptureMode = CaptureMode.IMAGE_ONLY
 
     /**
      * provides the default [SaveMode] to be used by the app

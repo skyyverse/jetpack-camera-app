@@ -112,8 +112,8 @@ object ZoomBarDefaults {
     @Composable
     fun colors(
         trackColor: Color = LocalCameraControlBackgroundStyle.current.containerColor,
-        selectedIndicatorColor: Color = MaterialTheme.colorScheme.primaryFixed,
-        selectedContentColor: Color = MaterialTheme.colorScheme.onPrimaryFixed,
+        selectedIndicatorColor: Color = Color(0xFFFFD54F),
+        selectedContentColor: Color = Color.Black,
         unselectedContentColor: Color = Color.White
     ) = ZoomBarColors(
         trackColor = trackColor,
@@ -128,8 +128,8 @@ object ZoomBarDefaults {
     @Composable
     fun black60Colors(
         trackColor: Color = CameraControlBackgroundStyle.BLACK_60.containerColor,
-        selectedIndicatorColor: Color = MaterialTheme.colorScheme.primaryFixed,
-        selectedContentColor: Color = MaterialTheme.colorScheme.onPrimaryFixed,
+        selectedIndicatorColor: Color = Color(0xFFFFD54F),
+        selectedContentColor: Color = Color.Black,
         unselectedContentColor: Color = Color.White
     ) = ZoomBarColors(
         trackColor = trackColor,
@@ -144,8 +144,8 @@ object ZoomBarDefaults {
     @Composable
     fun white20Colors(
         trackColor: Color = CameraControlBackgroundStyle.WHITE_20.containerColor,
-        selectedIndicatorColor: Color = MaterialTheme.colorScheme.primaryFixed,
-        selectedContentColor: Color = MaterialTheme.colorScheme.onPrimaryFixed,
+        selectedIndicatorColor: Color = Color(0xFFFFD54F),
+        selectedContentColor: Color = Color.Black,
         unselectedContentColor: Color = Color.White
     ) = ZoomBarColors(
         trackColor = trackColor,

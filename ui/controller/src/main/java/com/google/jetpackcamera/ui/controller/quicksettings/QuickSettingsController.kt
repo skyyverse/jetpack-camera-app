@@ -22,6 +22,7 @@ import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality
 
 /**
  * Interface for controlling quick settings.
@@ -75,4 +76,27 @@ interface QuickSettingsController {
      * @param captureSubModeId The capture sub-mode identifier to activate.
      */
     fun setCaptureSubMode(captureSubModeId: CaptureSubModeId)
+
+    /**
+     * Sets the video quality used for video capture.
+     *
+     * @param videoQuality The video quality to set.
+     */
+    fun setVideoQuality(videoQuality: VideoQuality)
+
+    /**
+     * Sets the target frame rate used for video capture.
+     *
+     * @param targetFrameRate The target frame rate to set, or `0` for automatic selection.
+     */
+    fun setTargetFrameRate(targetFrameRate: Int)
+
+    /**
+     * Switches to [captureMode] and activates [captureSubModeId] in one ordered operation.
+     *
+     * @param captureMode The parent capture mode to set.
+     * @param captureSubModeId The capture sub-mode to activate, or [CaptureSubModeId.DEFAULT] to
+     *   activate the parent mode's default behavior.
+     */
+    fun setCaptureModeAndSubMode(captureMode: CaptureMode, captureSubModeId: CaptureSubModeId)
 }

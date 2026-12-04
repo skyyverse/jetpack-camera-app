@@ -15,21 +15,20 @@
  */
 package com.google.jetpackcamera.featurepolicy
 
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
+import com.google.common.truth.Truth.assertThat
 import com.google.jetpackcamera.AppModule
 import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
 import com.google.jetpackcamera.settings.model.OptionVisibility
 import com.google.jetpackcamera.settings.model.SettingConfig
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_1_1_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_3_4_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_RATIO_9_16_BUTTON
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_ASPECT_RATIO
 import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
+import com.google.jetpackcamera.utils.getAvailableAspectRatios
+import com.google.jetpackcamera.utils.getCurrentAspectRatio
 import com.google.jetpackcamera.utils.runMainActivityScenarioTest
 import com.google.jetpackcamera.utils.visitQuickSettings
 import com.google.jetpackcamera.utils.waitForCaptureButton
@@ -68,7 +67,7 @@ internal class AspectRatioFeaturePolicyDeviceTest {
         runMainActivityScenarioTest {
             composeTestRule.waitForCaptureButton()
             composeTestRule.visitQuickSettings {
-                onNodeWithTag(QUICK_SETTINGS_RATIO_1_1_BUTTON).assertIsOn()
+                assertThat(getCurrentAspectRatio()).isEqualTo(AspectRatio.ONE_ONE)
             }
         }
     }
@@ -82,7 +81,7 @@ internal class AspectRatioFeaturePolicyDeviceTest {
         runMainActivityScenarioTest {
             composeTestRule.waitForCaptureButton()
             composeTestRule.visitQuickSettings {
-                onNodeWithTag(QUICK_SETTINGS_RATIO_3_4_BUTTON).assertIsOn()
+                assertThat(getCurrentAspectRatio()).isEqualTo(AspectRatio.THREE_FOUR)
             }
         }
     }
@@ -96,7 +95,7 @@ internal class AspectRatioFeaturePolicyDeviceTest {
         runMainActivityScenarioTest {
             composeTestRule.waitForCaptureButton()
             composeTestRule.visitQuickSettings {
-                onNodeWithTag(QUICK_SETTINGS_RATIO_9_16_BUTTON).assertIsOn()
+                assertThat(getCurrentAspectRatio()).isEqualTo(AspectRatio.NINE_SIXTEEN)
             }
         }
     }
@@ -145,9 +144,12 @@ internal class AspectRatioFeaturePolicyDeviceTest {
             composeTestRule.waitForCaptureButton()
             composeTestRule.visitQuickSettings {
                 onNodeWithTag(ROW_QUICK_SETTINGS_ASPECT_RATIO).assertExists()
-                onNodeWithTag(QUICK_SETTINGS_RATIO_1_1_BUTTON).assertExists()
-                onNodeWithTag(QUICK_SETTINGS_RATIO_3_4_BUTTON).assertExists()
-                onNodeWithTag(QUICK_SETTINGS_RATIO_9_16_BUTTON).assertDoesNotExist()
+                val availableAspectRatios = getAvailableAspectRatios()
+                assertThat(availableAspectRatios).containsAtLeast(
+                    AspectRatio.ONE_ONE,
+                    AspectRatio.THREE_FOUR
+                )
+                assertThat(availableAspectRatios).doesNotContain(AspectRatio.NINE_SIXTEEN)
             }
         }
     }

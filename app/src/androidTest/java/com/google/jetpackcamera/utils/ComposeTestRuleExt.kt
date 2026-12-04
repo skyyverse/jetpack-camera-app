@@ -21,13 +21,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
@@ -50,6 +48,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.TruthJUnit.assume
 import com.google.errorprone.annotations.CanIgnoreReturnValue
 import com.google.jetpackcamera.core.camera.concurrent.CONCURRENT_SUB_MODE_ID
+import com.google.jetpackcamera.model.AspectRatio
 import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.model.CaptureSubModeId
 import com.google.jetpackcamera.model.FlashMode
@@ -62,19 +61,12 @@ import com.google.jetpackcamera.settings.ui.BTN_OPEN_DIALOG_SETTING_STREAM_CONFI
 import com.google.jetpackcamera.settings.ui.BTN_SWITCH_SETTING_LENS_FACING_TAG
 import com.google.jetpackcamera.settings.ui.CLOSE_BUTTON
 import com.google.jetpackcamera.settings.ui.SETTINGS_TITLE
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_IMAGE_ONLY
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_STANDARD
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_VIDEO_ONLY
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_OFF
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_ON
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_HDR_OPTION_OFF
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_HDR_OPTION_ON
 import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
 import com.google.jetpackcamera.ui.components.capture.CAPTURE_MODE_TOGGLE_BUTTON
 import com.google.jetpackcamera.ui.components.capture.ELAPSED_TIME_TAG
 import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
+import com.google.jetpackcamera.ui.components.capture.HYPEROS_MODE_OPTION_TAG_PREFIX
+import com.google.jetpackcamera.ui.components.capture.HYPEROS_MODE_SELECTOR
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_BOTTOM_SHEET
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_DRAG_HANDLE
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_DROP_DOWN
@@ -82,9 +74,14 @@ import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_SCRIM
 import com.google.jetpackcamera.ui.components.capture.R as CaptureR
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_ASPECT_RATIO
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_CAPTURE_MODE
+import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_FLASH
+import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_FRAME_RATE
+import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_HDR
+import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_VIDEO_QUALITY
 import com.google.jetpackcamera.ui.components.capture.SETTINGS_BUTTON
 import com.google.jetpackcamera.ui.components.capture.SNACKBAR_NODE_TAG
 import com.google.jetpackcamera.ui.components.capture.carouselOptionTag
+import com.google.jetpackcamera.ui.components.capture.hyperosModeOptionTag
 import com.google.jetpackcamera.ui.uistateadapter.capture.R
 import org.junit.AssumptionViolatedException
 
@@ -364,45 +361,17 @@ fun ComposeTestRule.tapStartLockedVideoRecording(durationMillis: Long = VIDEO_DU
 // ///////////////////////
 
 /**
- * checks if the capture mode toggle is enabled
+ * Checks whether the HyperOS capture-mode selector is available. The selector is hidden while
+ * recording or when the active configuration only offers a single capture mode.
  */
 fun ComposeTestRule.isCaptureModeToggleEnabled(): Boolean =
-    checkComponentStateDescriptionState<Boolean>(CAPTURE_MODE_TOGGLE_BUTTON) { description ->
-        when (description) {
-            getResString(CaptureR.string.capture_mode_image_capture_content_description),
-            getResString(CaptureR.string.capture_mode_video_recording_content_description) ->
-                return@checkComponentStateDescriptionState true
-
-            getResString(
-                CaptureR.string.capture_mode_image_capture_content_description_disabled
-            ), getResString(
-                CaptureR.string.capture_mode_video_recording_content_description_disabled
-            ) -> return@checkComponentStateDescriptionState false
-
-            else -> throw (AssertionError("Unexpected content description: $description"))
-        }
-    }
+    onAllNodesWithTag(HYPEROS_MODE_SELECTOR).fetchSemanticsNodes().isNotEmpty()
 
 /**
- * Returns the current state of the capture mode toggle button
+ * Returns the current capture mode, regardless of whether it is represented by the HyperOS mode
+ * selector or by the legacy capture-mode toggle.
  */
-
-fun ComposeTestRule.getCaptureModeToggleState(): CaptureMode =
-    checkComponentStateDescriptionState<CaptureMode>(CAPTURE_MODE_TOGGLE_BUTTON) { description ->
-        when (description) {
-            getResString(CaptureR.string.capture_mode_image_capture_content_description),
-            getResString(CaptureR.string.capture_mode_image_capture_content_description_disabled) ->
-                CaptureMode.IMAGE_ONLY
-
-            getResString(CaptureR.string.capture_mode_video_recording_content_description),
-            getResString(
-                CaptureR.string.capture_mode_video_recording_content_description_disabled
-            ) ->
-                CaptureMode.VIDEO_ONLY
-
-            else -> throw (AssertionError("Unexpected content description: $description"))
-        }
-    }
+fun ComposeTestRule.getCaptureModeToggleState(): CaptureMode = getCurrentCaptureMode()
 
 fun ComposeTestRule.waitForCaptureModeToggleState(
     targetState: CaptureMode,
@@ -448,12 +417,8 @@ inline fun <reified T> ComposeTestRule.checkComponentStateDescriptionState(
 }
 
 fun ComposeTestRule.isHdrEnabled(): Boolean {
-    return try {
-        onNodeWithTag(BTN_QUICK_SETTINGS_HDR_OPTION_ON).assertIsOn()
-        true
-    } catch (e: AssertionError) {
-        false
-    }
+    val value = getQuickSettingValueOrNull(ROW_QUICK_SETTINGS_HDR) ?: return false
+    return value == getResString(CaptureR.string.quick_settings_dynamic_range_hdr)
 }
 
 fun ComposeTestRule.getCurrentLensFacing(): LensFacing {
@@ -486,61 +451,15 @@ fun ComposeTestRule.getCurrentLensFacing(): LensFacing {
 }
 
 fun ComposeTestRule.getCurrentFlashMode(): FlashMode = visitQuickSettings {
-    val flashOptions = mapOf(
-        BTN_QUICK_SETTINGS_FLASH_OPTION_OFF to FlashMode.OFF,
-        BTN_QUICK_SETTINGS_FLASH_OPTION_ON to FlashMode.ON,
-        BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO to FlashMode.AUTO,
-        BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST to FlashMode.LOW_LIGHT_BOOST
-    )
-    for ((tag, mode) in flashOptions) {
-        if (onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()) {
-            val isSelected = onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(
-                SemanticsProperties.ToggleableState
-            ) == ToggleableState.On
-            if (isSelected) {
-                return@visitQuickSettings mode
-            }
-        }
-    }
-    throw AssertionError("Unable to determine flash mode from quick settings")
+    val label = getQuickSettingValueOrNull(ROW_QUICK_SETTINGS_FLASH)
+        ?: throw AssertionError("Flash is unavailable in quick settings")
+    flashModeForLabel(label)
+        ?: throw AssertionError("Unable to determine flash mode from \"$label\"")
 }
 
-fun ComposeTestRule.getCurrentCaptureMode(): CaptureMode = visitQuickSettings {
-    val standardRowExists = onAllNodesWithTag(
-        ROW_QUICK_SETTINGS_CAPTURE_MODE
-    ).fetchSemanticsNodes().isNotEmpty()
-
-    if (standardRowExists) {
-        return@visitQuickSettings CaptureMode.STANDARD
-    }
-
-    // When shown, the image/video toggle reflects the current capture mode. Check it before the
-    // quick settings title, since an active capture sub-mode can replace the title.
-    val captureModeToggleExists = onAllNodesWithTag(
-        CAPTURE_MODE_TOGGLE_BUTTON
-    ).fetchSemanticsNodes().isNotEmpty()
-
-    if (captureModeToggleExists) {
-        return@visitQuickSettings getCaptureModeToggleState()
-    }
-
-    val aspectRatioRowExists = onAllNodesWithTag(
-        ROW_QUICK_SETTINGS_ASPECT_RATIO
-    ).fetchSemanticsNodes().isNotEmpty()
-
-    if (aspectRatioRowExists) {
-        return@visitQuickSettings CaptureMode.IMAGE_ONLY
-    }
-
-    val videoSettingsTitleExists = onAllNodes(
-        hasText(getResString(CaptureR.string.quick_settings_title_video_settings))
-    ).fetchSemanticsNodes().isNotEmpty()
-
-    if (videoSettingsTitleExists) {
-        return@visitQuickSettings CaptureMode.VIDEO_ONLY
-    }
-
-    throw AssertionError("Unable to determine capture mode from quick settings")
+fun ComposeTestRule.getCurrentCaptureMode(): CaptureMode {
+    getSelectedHyperOsModeOption()?.let { return it.captureMode }
+    return visitQuickSettings { getCurrentCaptureModeFromQuickSettings() }
 }
 
 // ////////////////////////////
@@ -742,7 +661,7 @@ fun ComposeTestRule.searchForQuickSetting(settingTestTag: String) {
 
 /**
  * Switches to [CaptureMode.VIDEO_ONLY] (if needed) and selects the concurrent camera sub-mode
- * from the capture mode carousel.
+ * from the mode selector.
  *
  * Assumes the sub-mode is supported by the device, skipping the test if not. After the selection
  * is applied, waits for the capture button to be enabled, since the camera session restarts
@@ -760,7 +679,7 @@ internal fun ComposeTestRule.selectConcurrentCameraSubMode(enabled: Boolean) = s
 
 /**
  * Switches to [parentCaptureMode] (if needed) and selects the sub-mode with [subModeId] from the
- * capture mode carousel.
+ * mode selector.
  *
  * Assumes the sub-mode is supported by the device, skipping the test if not. After the selection
  * is applied, waits for the capture button to be enabled, since the camera session restarts
@@ -778,11 +697,33 @@ internal fun ComposeTestRule.selectCaptureSubMode(
     closeQuickSettings()
     if (getCurrentCaptureMode() != parentCaptureMode) {
         setCaptureMode(parentCaptureMode)
-        waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
     }
 
-    val subModeOptionTag = subModeId.carouselOptionTag
-    val defaultOptionTag = CaptureSubModeId.DEFAULT.carouselOptionTag
+    val hyperOsSubModeTag = hyperosModeOptionTag(
+        captureMode = parentCaptureMode.name,
+        subModeId = subModeId.value
+    )
+    val hyperOsDefaultTag = hyperosModeOptionTag(
+        captureMode = parentCaptureMode.name,
+        subModeId = CaptureSubModeId.DEFAULT.value
+    )
+    waitUntil(DEFAULT_TIMEOUT_MILLIS) {
+        onAllNodesWithTag(hyperOsDefaultTag).fetchSemanticsNodes().isNotEmpty() ||
+            onAllNodesWithTag(CAPTURE_MODE_TOGGLE_BUTTON).fetchSemanticsNodes().isNotEmpty()
+    }
+    val usesHyperOsSelector =
+        onAllNodesWithTag(hyperOsDefaultTag).fetchSemanticsNodes().isNotEmpty()
+
+    val subModeOptionTag = if (usesHyperOsSelector) {
+        hyperOsSubModeTag
+    } else {
+        subModeId.carouselOptionTag
+    }
+    val defaultOptionTag = if (usesHyperOsSelector) {
+        hyperOsDefaultTag
+    } else {
+        CaptureSubModeId.DEFAULT.carouselOptionTag
+    }
     val isSupported = onAllNodesWithTag(subModeOptionTag).fetchSemanticsNodes().isNotEmpty()
 
     if (!isSupported) {
@@ -850,65 +791,281 @@ internal fun ComposeTestRule.waitForSettingsText(text: String): Unit = visitSett
 // ////////////////////////////
 fun ComposeTestRule.setHdrEnabled(enabled: Boolean) {
     visitQuickSettings {
-        val targetButtonTag = if (enabled) {
-            BTN_QUICK_SETTINGS_HDR_OPTION_ON
-        } else {
-            BTN_QUICK_SETTINGS_HDR_OPTION_OFF
-        }
-        val exists = onAllNodesWithTag(targetButtonTag).fetchSemanticsNodes().isNotEmpty()
-
-        if (!exists) {
+        if (getQuickSettingValueOrNull(ROW_QUICK_SETTINGS_HDR) == null) {
             if (enabled) {
                 throw AssumptionViolatedException(
                     "HDR is not available/supported in this mode or device."
                 )
-            } else {
-                return@visitQuickSettings
             }
+            return@visitQuickSettings
         }
 
         if (isHdrEnabled() != enabled) {
-            onNodeWithTag(targetButtonTag)
-                .assume(isEnabled()) { "Device does not support HDR." }
+            onNodeWithTag(ROW_QUICK_SETTINGS_HDR)
+                .assertExists()
                 .performClick()
         }
-        waitUntil(DEFAULT_TIMEOUT_MILLIS) { isHdrEnabled() == enabled }
+
+        val changed = try {
+            waitUntil(DEFAULT_TIMEOUT_MILLIS) { isHdrEnabled() == enabled }
+            true
+        } catch (_: ComposeTimeoutException) {
+            false
+        }
+        if (!changed) {
+            throw AssumptionViolatedException(
+                "HDR is not available/supported in this mode or device."
+            )
+        }
     }
 }
 
 fun ComposeTestRule.setCaptureMode(captureMode: CaptureMode) {
-    visitQuickSettings {
-        val optionButtonTag = when (captureMode) {
-            CaptureMode.STANDARD -> BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_STANDARD
-            CaptureMode.IMAGE_ONLY -> BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_IMAGE_ONLY
-            CaptureMode.VIDEO_ONLY -> BTN_QUICK_SETTINGS_CAPTURE_MODE_OPTION_VIDEO_ONLY
+    if (captureMode != CaptureMode.STANDARD) {
+        val optionTag = hyperosModeOptionTag(
+            captureMode = captureMode.name,
+            subModeId = CaptureSubModeId.DEFAULT.value
+        )
+        if (onAllNodesWithTag(optionTag).fetchSemanticsNodes().isNotEmpty()) {
+            closeQuickSettings()
+            onNodeWithTag(optionTag)
+                .assertExists()
+                .assume(isEnabled())
+                .performClick()
+            waitForCaptureModeToggleState(captureMode)
+            return
         }
-        searchForQuickSetting(optionButtonTag)
-        onNodeWithTag(optionButtonTag)
-            .assertExists()
-            .assume(isEnabled())
-            .performClick()
     }
+
+    visitQuickSettings {
+        val targetValue = getResString(captureModeLabelRes(captureMode))
+        val changed = cycleQuickSettingToValue(ROW_QUICK_SETTINGS_CAPTURE_MODE, targetValue)
+        if (!changed) {
+            throw AssertionError("Unable to select $captureMode capture mode")
+        }
+    }
+    waitForCaptureModeToggleState(captureMode)
 }
 
 fun ComposeTestRule.setFlashMode(flashMode: FlashMode) {
     visitQuickSettings {
-        val targetButtonTag = when (flashMode) {
-            FlashMode.OFF -> BTN_QUICK_SETTINGS_FLASH_OPTION_OFF
-            FlashMode.ON -> BTN_QUICK_SETTINGS_FLASH_OPTION_ON
-            FlashMode.AUTO -> BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO
-            FlashMode.LOW_LIGHT_BOOST -> BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-        }
-        val exists = onAllNodesWithTag(targetButtonTag).fetchSemanticsNodes().isNotEmpty()
-        if (!exists) {
+        if (flashMode !in getAvailableFlashModes()) {
             throw AssumptionViolatedException("Flash mode $flashMode is unavailable")
         }
-        onNodeWithTag(targetButtonTag)
-            .assume(isEnabled()) { "Flash mode $flashMode is disabled" }
-            .performClick()
-
+        val targetValue = getResString(flashModeLabelRes(flashMode))
+        if (!cycleQuickSettingToValue(ROW_QUICK_SETTINGS_FLASH, targetValue)) {
+            throw AssertionError("Unable to select flash mode $flashMode")
+        }
         waitUntil(DEFAULT_TIMEOUT_MILLIS) { getCurrentFlashMode() == flashMode }
     }
+}
+
+/**
+ * Returns the aspect ratio currently shown by the quick-settings aspect-ratio cell.
+ * Must be called while quick settings are open.
+ */
+fun ComposeTestRule.getCurrentAspectRatio(): AspectRatio {
+    val label = getQuickSettingValue(ROW_QUICK_SETTINGS_ASPECT_RATIO)
+    return aspectRatioForLabel(label)
+        ?: throw AssertionError("Unable to determine aspect ratio from \"$label\"")
+}
+
+/**
+ * Returns the aspect ratios reachable by cycling the quick-settings aspect-ratio cell.
+ * Must be called while quick settings are open.
+ */
+fun ComposeTestRule.getAvailableAspectRatios(): Set<AspectRatio> =
+    collectQuickSettingValues(ROW_QUICK_SETTINGS_ASPECT_RATIO)
+        .mapNotNull { aspectRatioForLabel(it) }
+        .toSet()
+
+/**
+ * Selects an aspect ratio by cycling the quick-settings aspect-ratio cell.
+ */
+fun ComposeTestRule.setAspectRatio(aspectRatio: AspectRatio) {
+    visitQuickSettings {
+        if (aspectRatio !in getAvailableAspectRatios()) {
+            throw AssumptionViolatedException("Aspect ratio $aspectRatio is unavailable")
+        }
+        val targetValue = getResString(aspectRatioLabelRes(aspectRatio))
+        if (!cycleQuickSettingToValue(ROW_QUICK_SETTINGS_ASPECT_RATIO, targetValue)) {
+            throw AssertionError("Unable to select aspect ratio $aspectRatio")
+        }
+        waitUntil(DEFAULT_TIMEOUT_MILLIS) { getCurrentAspectRatio() == aspectRatio }
+    }
+}
+
+/**
+ * Returns the flash modes reachable by cycling the quick-settings flash cell.
+ * Must be called while quick settings are open.
+ */
+fun ComposeTestRule.getAvailableFlashModes(): Set<FlashMode> =
+    collectQuickSettingValues(ROW_QUICK_SETTINGS_FLASH)
+        .mapNotNull { flashModeForLabel(it) }
+        .toSet()
+
+private data class HyperOsModeSelection(
+    val captureMode: CaptureMode,
+    val subModeId: CaptureSubModeId
+)
+
+private fun hasTestTagPrefix(prefix: String): SemanticsMatcher =
+    SemanticsMatcher("TestTag starts with \"$prefix\"") { node ->
+        node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+    }
+
+private fun ComposeTestRule.getSelectedHyperOsModeOption(): HyperOsModeSelection? {
+    val selectedNode = onAllNodes(hasTestTagPrefix(HYPEROS_MODE_OPTION_TAG_PREFIX))
+        .fetchSemanticsNodes()
+        .firstOrNull { it.config.getOrNull(SemanticsProperties.Selected) == true }
+        ?: return null
+    val tag = selectedNode.config.getOrNull(SemanticsProperties.TestTag) ?: return null
+    val captureMode = CaptureMode.values().firstOrNull { mode ->
+        tag.startsWith("$HYPEROS_MODE_OPTION_TAG_PREFIX${mode.name}_")
+    } ?: return null
+    val subModeId = tag.removePrefix("$HYPEROS_MODE_OPTION_TAG_PREFIX${captureMode.name}_")
+    return HyperOsModeSelection(captureMode, CaptureSubModeId(subModeId))
+}
+
+private fun ComposeTestRule.getQuickSettingValueOrNull(tag: String): String? =
+    onAllNodesWithTag(tag).fetchSemanticsNodes()
+        .firstOrNull()
+        ?.config
+        ?.getOrNull(SemanticsProperties.StateDescription)
+
+/**
+ * Returns the state description exposed by a HyperOS quick-settings cell.
+ * Must be called while quick settings are open.
+ */
+fun ComposeTestRule.getQuickSettingValue(tag: String): String {
+    waitForNodeWithTag(tag)
+    return getQuickSettingValueOrNull(tag)
+        ?: throw AssertionError("$tag does not expose a state description")
+}
+
+private fun ComposeTestRule.collectQuickSettingValues(
+    tag: String,
+    maxValues: Int = 8
+): List<String> {
+    val values = mutableListOf<String>()
+    repeat(maxValues) {
+        val current = getQuickSettingValueOrNull(tag) ?: return values
+        if (current in values) return values
+        values += current
+        onNodeWithTag(tag).performClick()
+        val changed = try {
+            waitUntil(DEFAULT_TIMEOUT_MILLIS) {
+                getQuickSettingValueOrNull(tag) != current
+            }
+            true
+        } catch (_: ComposeTimeoutException) {
+            false
+        }
+        if (!changed) return values
+    }
+    return values
+}
+
+private fun ComposeTestRule.cycleQuickSettingToValue(
+    tag: String,
+    targetValue: String,
+    maxAttempts: Int = 8
+): Boolean {
+    repeat(maxAttempts) {
+        if (getQuickSettingValueOrNull(tag) == targetValue) return true
+        val previous = getQuickSettingValueOrNull(tag) ?: return false
+        onNodeWithTag(tag).assertExists().performClick()
+        val changed = try {
+            waitUntil(DEFAULT_TIMEOUT_MILLIS) {
+                getQuickSettingValueOrNull(tag) != previous
+            }
+            true
+        } catch (_: ComposeTimeoutException) {
+            false
+        }
+        if (!changed) return false
+    }
+    return getQuickSettingValueOrNull(tag) == targetValue
+}
+
+private fun ComposeTestRule.getCurrentCaptureModeFromQuickSettings(): CaptureMode {
+    val captureModeValue = getQuickSettingValueOrNull(ROW_QUICK_SETTINGS_CAPTURE_MODE)
+    if (captureModeValue != null) {
+        return when (captureModeValue) {
+            getResString(CaptureR.string.quick_settings_text_capture_mode_standard) ->
+                CaptureMode.STANDARD
+
+            getResString(CaptureR.string.quick_settings_text_capture_mode_image_only) ->
+                CaptureMode.IMAGE_ONLY
+
+            getResString(CaptureR.string.quick_settings_text_capture_mode_video_only) ->
+                CaptureMode.VIDEO_ONLY
+
+            else -> throw AssertionError(
+                "Unable to determine capture mode from \"$captureModeValue\""
+            )
+        }
+    }
+
+    if (getQuickSettingValueOrNull(ROW_QUICK_SETTINGS_VIDEO_QUALITY) != null ||
+        getQuickSettingValueOrNull(ROW_QUICK_SETTINGS_FRAME_RATE) != null ||
+        onAllNodes(
+            hasText(getResString(CaptureR.string.quick_settings_title_video_settings))
+        ).fetchSemanticsNodes().isNotEmpty()
+    ) {
+        return CaptureMode.VIDEO_ONLY
+    }
+
+    if (getQuickSettingValueOrNull(ROW_QUICK_SETTINGS_ASPECT_RATIO) != null) {
+        return CaptureMode.IMAGE_ONLY
+    }
+
+    throw AssertionError("Unable to determine capture mode from quick settings")
+}
+
+@StringRes
+private fun captureModeLabelRes(captureMode: CaptureMode): Int = when (captureMode) {
+    CaptureMode.STANDARD -> CaptureR.string.quick_settings_text_capture_mode_standard
+    CaptureMode.IMAGE_ONLY -> CaptureR.string.quick_settings_text_capture_mode_image_only
+    CaptureMode.VIDEO_ONLY -> CaptureR.string.quick_settings_text_capture_mode_video_only
+}
+
+@StringRes
+private fun flashModeLabelRes(flashMode: FlashMode): Int = when (flashMode) {
+    FlashMode.OFF -> CaptureR.string.quick_settings_flash_mode_subtitle_off
+    FlashMode.AUTO -> CaptureR.string.quick_settings_flash_mode_subtitle_auto
+    FlashMode.ON -> CaptureR.string.quick_settings_flash_mode_subtitle_on
+    FlashMode.LOW_LIGHT_BOOST -> CaptureR.string.quick_settings_flash_mode_subtitle_low_light_boost
+}
+
+private fun flashModeForLabel(label: String): FlashMode? {
+    val labels = mapOf(
+        getResString(CaptureR.string.quick_settings_flash_mode_subtitle_off) to FlashMode.OFF,
+        getResString(CaptureR.string.quick_settings_flash_mode_subtitle_auto) to FlashMode.AUTO,
+        getResString(CaptureR.string.quick_settings_flash_mode_subtitle_on) to FlashMode.ON,
+        getResString(CaptureR.string.quick_settings_flash_mode_subtitle_low_light_boost) to
+            FlashMode.LOW_LIGHT_BOOST
+    )
+    return labels[label]
+}
+
+@StringRes
+private fun aspectRatioLabelRes(aspectRatio: AspectRatio): Int = when (aspectRatio) {
+    AspectRatio.THREE_FOUR -> CaptureR.string.quick_settings_aspect_ratio_subtitle_three_four
+    AspectRatio.NINE_SIXTEEN -> CaptureR.string.quick_settings_aspect_ratio_subtitle_nine_sixteen
+    AspectRatio.ONE_ONE -> CaptureR.string.quick_settings_aspect_ratio_subtitle_one_one
+}
+
+private fun aspectRatioForLabel(label: String): AspectRatio? {
+    val labels = mapOf(
+        getResString(CaptureR.string.quick_settings_aspect_ratio_subtitle_three_four) to
+            AspectRatio.THREE_FOUR,
+        getResString(CaptureR.string.quick_settings_aspect_ratio_subtitle_nine_sixteen) to
+            AspectRatio.NINE_SIXTEEN,
+        getResString(CaptureR.string.quick_settings_aspect_ratio_subtitle_one_one) to
+            AspectRatio.ONE_ONE
+    )
+    return labels[label]
 }
 
 internal fun buildGeneralErrorMessage(

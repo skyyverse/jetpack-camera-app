@@ -161,6 +161,17 @@ class AdaptiveCaptureLayoutTest {
                             .testTag(CAPTURE_MODE_TOGGLE_BUTTON)
                     )
                 },
+                captureModeSelector = { selectorMod ->
+                    onToolbarControlSizeObserved(controlSize)
+                    Box(
+                        selectorMod
+                            .size(
+                                width = TestTokens.ModeToggleWidth,
+                                height = TestTokens.SecondaryControlSize
+                            )
+                            .testTag(HYPEROS_MODE_SELECTOR)
+                    )
+                },
                 quickSettingsOverlay = { qsOverlayMod ->
                     Box(
                         qsOverlayMod

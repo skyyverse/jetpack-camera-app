@@ -88,6 +88,7 @@ internal fun OverlapAwareCaptureSlot(
  * @property imageWell Thumbnail button opening the most recently captured media item.
  * @property captureModeToggle Photo/video capture mode toggle switch.
  * @property captureModeCarousel Secondary sub-mode selector carousel.
+ * @property captureModeSelector Photo, video, and sub-mode selector for the HyperOS-style layout.
  * @property elapsedTimeDisplay Active video recording duration readout.
  * @property topStartContent Overlay content anchored to the top-start of the capture region.
  * @property viewfinderTopEndContent Overlay content anchored to the top-end of the viewfinder.
@@ -106,6 +107,7 @@ internal data class CaptureSlots(
     val imageWell: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
     val captureModeToggle: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
     val captureModeCarousel: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
+    val captureModeSelector: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
     val elapsedTimeDisplay: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
     val topStartContent: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},
     val viewfinderTopEndContent: @Composable PreviewOverlaySlotScope.(Modifier) -> Unit = {},

@@ -98,6 +98,25 @@ const val ROW_QUICK_SETTINGS_CAPTURE_MODE = "row_quick_settings_capture_mode"
 const val ROW_QUICK_SETTINGS_HDR = "row_quick_settings_hdr"
 const val ROW_QUICK_SETTINGS_ASPECT_RATIO = "row_quick_settings_aspect_ratio"
 const val ROW_QUICK_SETTINGS_FLASH = "row_quick_settings_flash"
+const val ROW_QUICK_SETTINGS_VIDEO_QUALITY = "row_quick_settings_video_quality"
+const val ROW_QUICK_SETTINGS_FRAME_RATE = "row_quick_settings_frame_rate"
+
+// HyperOS-style capture chrome tags
+const val HYPEROS_MODE_SELECTOR = "hyperos_mode_selector"
+const val HYPEROS_ASPECT_RATIO_BUTTON = "hyperos_aspect_ratio_button"
+const val HYPEROS_VIDEO_QUALITY_CHIP = "hyperos_video_quality_chip"
+const val HYPEROS_VIDEO_SETTINGS_DIALOG = "hyperos_video_settings_dialog"
+const val HYPEROS_QUICK_SETTINGS_PANEL = "hyperos_quick_settings_panel"
+
+const val HYPEROS_MODE_OPTION_TAG_PREFIX = "hyperos_mode_option_"
+
+fun hyperosModeOptionTag(captureMode: String, subModeId: String): String =
+    "${HYPEROS_MODE_OPTION_TAG_PREFIX}${captureMode}_$subModeId"
+
+fun hyperosQualityOptionTag(videoQuality: String): String = "hyperos_quality_option_$videoQuality"
+
+fun hyperosFrameRateOptionTag(targetFrameRate: Int): String =
+    "hyperos_frame_rate_option_$targetFrameRate"
 
 const val CAMERA_ERROR_DIALOG_TAG = "dialog_camera_error"
 const val CAMERA_ERROR_DIALOG_TITLE_TAG = "text_camera_error_title"

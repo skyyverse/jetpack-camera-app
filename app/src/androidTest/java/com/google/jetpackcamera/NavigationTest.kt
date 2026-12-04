@@ -31,7 +31,7 @@ import com.google.jetpackcamera.settings.R
 import com.google.jetpackcamera.settings.ui.BACK_BUTTON
 import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
 import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
-import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_BOTTOM_SHEET
+import com.google.jetpackcamera.ui.components.capture.HYPEROS_QUICK_SETTINGS_PANEL
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_DRAG_HANDLE
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_DROP_DOWN
 import com.google.jetpackcamera.ui.components.capture.QUICK_SETTINGS_SCRIM
@@ -67,7 +67,7 @@ class NavigationTest {
 
         // open quick settings
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DROP_DOWN).assertExists().performClick()
-        composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTag(HYPEROS_QUICK_SETTINGS_PANEL)
 
         // Navigate to the settings screen
         composeTestRule.waitForNodeWithTag(SETTINGS_BUTTON)
@@ -106,7 +106,7 @@ class NavigationTest {
 
         // open quick settings
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DROP_DOWN).assertExists().performClick()
-        composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTag(HYPEROS_QUICK_SETTINGS_PANEL)
 
         // Navigate to the settings screen
         composeTestRule.waitForNodeWithTag(SETTINGS_BUTTON)
@@ -124,7 +124,7 @@ class NavigationTest {
         composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertExists()
 
         // Assert bottom sheet is not open
-        composeTestRule.waitForNodeWithTagToDisappear(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTagToDisappear(HYPEROS_QUICK_SETTINGS_PANEL)
     }
 
     @Test
@@ -138,13 +138,13 @@ class NavigationTest {
             .performClick()
 
         // Wait for the quick settings to be displayed
-        composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTag(HYPEROS_QUICK_SETTINGS_PANEL)
 
         // Press the device's back button
         uiDevice.pressBack()
 
         // Assert we're on PreviewScreen by verifying bottom sheet is closed and finding the capture button
-        composeTestRule.waitForNodeWithTagToDisappear(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTagToDisappear(HYPEROS_QUICK_SETTINGS_PANEL)
         composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertIsDisplayed()
     }
 
@@ -155,14 +155,14 @@ class NavigationTest {
 
         // open quick settings
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DROP_DOWN).assertExists().performClick()
-        composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTag(HYPEROS_QUICK_SETTINGS_PANEL)
 
         // close quick settings directly via drag handle
         composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_DRAG_HANDLE)
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DRAG_HANDLE).performClick()
 
         // Assert we're on PreviewScreen and bottom sheet is closed
-        composeTestRule.waitForNodeWithTagToDisappear(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTagToDisappear(HYPEROS_QUICK_SETTINGS_PANEL)
         composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertIsDisplayed()
     }
 
@@ -173,18 +173,17 @@ class NavigationTest {
 
         // open quick settings
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DROP_DOWN).assertExists().performClick()
-        composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTag(HYPEROS_QUICK_SETTINGS_PANEL)
 
-        // Tap the scrim in the upper quadrant (20% from the top) to ensure the touch lands
-        // safely within the visible scrim area above the bottom sheet and avoids system
-        // status bar/notch insets.
+        // Tap the scrim below the floating panel to ensure the touch lands on the scrim and not
+        // on the settings panel itself.
         composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_SCRIM)
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_SCRIM).performTouchInput {
-            click(Offset(centerX, height * 0.2f))
+            click(Offset(centerX, height * 0.8f))
         }
 
         // Assert we're on PreviewScreen and bottom sheet is closed
-        composeTestRule.waitForNodeWithTagToDisappear(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTagToDisappear(HYPEROS_QUICK_SETTINGS_PANEL)
         composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertIsDisplayed()
     }
 
@@ -195,15 +194,15 @@ class NavigationTest {
 
         // open quick settings
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DROP_DOWN).assertExists().performClick()
-        composeTestRule.waitForNodeWithTag(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTag(HYPEROS_QUICK_SETTINGS_PANEL)
 
         // swipe down to dismiss
-        composeTestRule.onNodeWithTag(QUICK_SETTINGS_BOTTOM_SHEET).performTouchInput {
+        composeTestRule.onNodeWithTag(HYPEROS_QUICK_SETTINGS_PANEL).performTouchInput {
             swipeDown()
         }
 
         // Assert we're on PreviewScreen and bottom sheet is closed
-        composeTestRule.waitForNodeWithTagToDisappear(QUICK_SETTINGS_BOTTOM_SHEET)
+        composeTestRule.waitForNodeWithTagToDisappear(HYPEROS_QUICK_SETTINGS_PANEL)
         composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertIsDisplayed()
     }
 }

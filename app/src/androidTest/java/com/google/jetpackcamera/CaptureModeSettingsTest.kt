@@ -17,13 +17,11 @@ package com.google.jetpackcamera
 
 import android.app.Activity
 import android.provider.MediaStore
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -38,9 +36,9 @@ import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
 import com.google.jetpackcamera.settings.model.OptionVisibility
 import com.google.jetpackcamera.settings.model.SettingConfig
 import com.google.jetpackcamera.ui.components.capture.CAPTURE_BUTTON
-import com.google.jetpackcamera.ui.components.capture.CAPTURE_MODE_TOGGLE_BUTTON
+import com.google.jetpackcamera.ui.components.capture.HYPEROS_MODE_SELECTOR
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_CAPTURE_MODE
-import com.google.jetpackcamera.ui.components.capture.carouselOptionTag
+import com.google.jetpackcamera.ui.components.capture.hyperosModeOptionTag
 import com.google.jetpackcamera.utils.DEFAULT_TIMEOUT_MILLIS
 import com.google.jetpackcamera.utils.MOVIES_DIR_PATH
 import com.google.jetpackcamera.utils.PICTURES_DIR_PATH
@@ -59,7 +57,6 @@ import com.google.jetpackcamera.utils.setCaptureMode
 import com.google.jetpackcamera.utils.setHdrEnabled
 import com.google.jetpackcamera.utils.tapStartLockedVideoRecording
 import com.google.jetpackcamera.utils.visitQuickSettings
-import com.google.jetpackcamera.utils.wait
 import com.google.jetpackcamera.utils.waitForCaptureButton
 import com.google.jetpackcamera.utils.waitForCaptureModeToggleState
 import com.google.jetpackcamera.utils.waitForNodeWithTag
@@ -115,10 +112,16 @@ internal class CaptureModeSettingsTest {
             setCaptureMode(captureMode)
         }
 
-        waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON, DEFAULT_TIMEOUT_MILLIS)
+        waitForNodeWithTag(HYPEROS_MODE_SELECTOR, DEFAULT_TIMEOUT_MILLIS)
 
-        onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertExists()
+        onNodeWithTag(HYPEROS_MODE_SELECTOR).assertExists()
     }
+
+    private fun ComposeTestRule.captureModeOptionTag(captureMode: CaptureMode): String =
+        hyperosModeOptionTag(
+            captureMode = captureMode.name,
+            subModeId = CaptureSubModeId.DEFAULT.value
+        )
 
     private fun flip(mode: CaptureMode): CaptureMode {
         require(mode == CaptureMode.IMAGE_ONLY || mode == CaptureMode.VIDEO_ONLY)
@@ -167,23 +170,32 @@ internal class CaptureModeSettingsTest {
                 // capture mode should now be video only
                 assertThat(getCurrentCaptureMode()).isEqualTo(CaptureMode.VIDEO_ONLY)
             }
-            // verify image/video toggle switch remains visible in concurrent video sub-mode
-            composeTestRule.waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
+            // verify the mode selector remains visible in concurrent video sub-mode
+            composeTestRule.waitForNodeWithTag(HYPEROS_MODE_SELECTOR)
             assertThat(composeTestRule.getCaptureModeToggleState())
                 .isEqualTo(CaptureMode.VIDEO_ONLY)
 
-            // Tapping the toggle switches to default IMAGE_ONLY capture mode
-            composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).performClick()
+            // Tapping Photo switches to default IMAGE_ONLY capture mode
+            composeTestRule.onNodeWithTag(
+                composeTestRule.captureModeOptionTag(CaptureMode.IMAGE_ONLY)
+            )
+                .performClick()
             composeTestRule.waitForCaptureModeToggleState(CaptureMode.IMAGE_ONLY)
             composeTestRule.checkCaptureModeSettingState(CaptureMode.IMAGE_ONLY)
 
-            // Tapping the toggle again switches back to default VIDEO_ONLY capture mode
-            composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).performClick()
+            // Tapping Video switches back to default VIDEO_ONLY capture mode
+            composeTestRule.onNodeWithTag(
+                composeTestRule.captureModeOptionTag(CaptureMode.VIDEO_ONLY)
+            )
+                .performClick()
             composeTestRule.waitForCaptureModeToggleState(CaptureMode.VIDEO_ONLY)
             composeTestRule.checkCaptureModeSettingState(CaptureMode.VIDEO_ONLY)
 
-            // Dual camera ended when the capture mode changed, so the default option is selected
-            composeTestRule.onNodeWithTag(CaptureSubModeId.DEFAULT.carouselOptionTag)
+            // Dual camera ended when the capture mode changed, so the default video option is
+            // selected.
+            composeTestRule.onNodeWithTag(
+                composeTestRule.captureModeOptionTag(CaptureMode.VIDEO_ONLY)
+            )
                 .assertIsSelected()
         }
     }
@@ -195,8 +207,7 @@ internal class CaptureModeSettingsTest {
             composeTestRule.initializeCaptureSwitch()
             composeTestRule.setHdrEnabled(true)
 
-            // check that switch is disabled and only supports image
-            composeTestRule.waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
+            // check that image stays selected while HDR is enabled
             assertThat(composeTestRule.getCaptureModeToggleState())
                 .isEqualTo(CaptureMode.IMAGE_ONLY)
 
@@ -214,7 +225,6 @@ internal class CaptureModeSettingsTest {
             composeTestRule.initializeCaptureSwitch(captureMode = CaptureMode.VIDEO_ONLY)
             composeTestRule.setHdrEnabled(true)
 
-            composeTestRule.waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
             assertThat(composeTestRule.getCaptureModeToggleState())
                 .isEqualTo(CaptureMode.VIDEO_ONLY)
 
@@ -232,12 +242,13 @@ internal class CaptureModeSettingsTest {
             composeTestRule.initializeCaptureSwitch()
             composeTestRule.setHdrEnabled(true)
 
-            composeTestRule.waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
-
             assume().that(composeTestRule.isCaptureModeToggleEnabled()).isTrue()
             // Switch to video mode while HDR is on (which means Photo Ultra HDR was enabled)
-            composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).performClick()
+            composeTestRule.onNodeWithTag(
+                composeTestRule.captureModeOptionTag(CaptureMode.VIDEO_ONLY)
+            ).performClick()
 
+            composeTestRule.waitForCaptureModeToggleState(CaptureMode.VIDEO_ONLY)
             assertThat(composeTestRule.getCaptureModeToggleState())
                 .isEqualTo(CaptureMode.VIDEO_ONLY)
         }
@@ -259,16 +270,16 @@ internal class CaptureModeSettingsTest {
                 composeTestRule.setCaptureMode(CaptureMode.VIDEO_ONLY)
                 composeTestRule.setHdrEnabled(true)
 
-                // check that switch is removed when mode switching is not supported
-                composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+                // check that only the video mode remains available
+                composeTestRule.onNodeWithTag(
+                    composeTestRule.captureModeOptionTag(CaptureMode.IMAGE_ONLY)
+                ).assertDoesNotExist()
 
                 composeTestRule.visitQuickSettings {
                     // capture mode should be video only
                     assertThat(getCurrentCaptureMode()).isEqualTo(CaptureMode.VIDEO_ONLY)
                     onNodeWithTag(ROW_QUICK_SETTINGS_CAPTURE_MODE).assertDoesNotExist()
                 }
-                composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
-
                 composeTestRule.setHdrEnabled(false)
                 // Remains VIDEO_ONLY since we explicitly switched to it
                 composeTestRule.checkCaptureModeSettingState(CaptureMode.VIDEO_ONLY)
@@ -290,8 +301,8 @@ internal class CaptureModeSettingsTest {
                 // Enable HDR
                 setHdrEnabled(true)
 
-                // check that switch supports both image and video
-                waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
+                // check that the selector supports both image and video
+                waitForNodeWithTag(HYPEROS_MODE_SELECTOR)
                 assume().that(isCaptureModeToggleEnabled()).isTrue()
 
                 // should default to IMAGE_ONLY since we switched to it
@@ -309,8 +320,9 @@ internal class CaptureModeSettingsTest {
                 }
                 assertThat(getCaptureModeToggleState()).isEqualTo(CaptureMode.IMAGE_ONLY)
 
-                // turn on video only hdr
-                onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).performClick()
+                // switch to video-only HDR
+                onNodeWithTag(captureModeOptionTag(CaptureMode.VIDEO_ONLY)).performClick()
+                waitForCaptureModeToggleState(CaptureMode.VIDEO_ONLY)
                 assertThat(getCaptureModeToggleState()).isEqualTo(CaptureMode.VIDEO_ONLY)
 
                 visitQuickSettings {
@@ -361,7 +373,7 @@ internal class CaptureModeSettingsTest {
                 composeTestRule.visitQuickSettings {
                     checkCaptureModeSettingState(CaptureMode.IMAGE_ONLY)
                 }
-                composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+                composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
                 uiDevice.pressBack()
             }
@@ -402,7 +414,7 @@ internal class CaptureModeSettingsTest {
                 composeTestRule.visitQuickSettings {
                     checkCaptureModeSettingState(CaptureMode.VIDEO_ONLY)
                 }
-                composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+                composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
                 uiDevice.pressBack()
             }
@@ -418,55 +430,34 @@ internal class CaptureModeSettingsTest {
         val targetCaptureMode = flip(initialCaptureMode)
 
         // should be different from initial capture mode
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).performClick()
+        composeTestRule.onNodeWithTag(composeTestRule.captureModeOptionTag(targetCaptureMode))
+            .performClick()
         composeTestRule.waitForCaptureModeToggleState(targetCaptureMode)
 
-        // should now be  she same as the initial capture mode.
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).performClick()
+        // should now be the same as the initial capture mode.
+        composeTestRule.onNodeWithTag(composeTestRule.captureModeOptionTag(initialCaptureMode))
+            .performClick()
         composeTestRule.waitForCaptureModeToggleState(initialCaptureMode)
     }
 
     @Test
-    fun jcaSwitch_stateDoesNotChangeWhenDragging() = runMainActivityScenarioTest {
-        // Test that the state of the JCA switch does not change while dragged
+    fun modeSelector_selectionIsStableUntilAnotherOptionIsTapped() = runMainActivityScenarioTest {
         composeTestRule.waitForCaptureButton()
         composeTestRule.initializeCaptureSwitch()
         val initialCaptureMode = composeTestRule.getCaptureModeToggleState()
         val targetCaptureMode = flip(initialCaptureMode)
-        val captureToggleNode = composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
-        val toggleNodeWidth = captureToggleNode.fetchSemanticsNode().size.width.toFloat()
-        val offsetToSwitch = when (initialCaptureMode) {
-            CaptureMode.STANDARD -> TODO("App should not be in Standard Capture Mode")
-            CaptureMode.VIDEO_ONLY -> -(toggleNodeWidth) // move left to switch to image
-            CaptureMode.IMAGE_ONLY -> toggleNodeWidth // move right to switch to video
-        }
-
-        captureToggleNode.assertExists()
-            .performTouchInput {
-                down(center)
-            }
-
-        composeTestRule.wait(500L)
 
         switchStaysUnchanged(initialCaptureMode)
 
-        // should not change value while dragging
-        captureToggleNode.performTouchInput {
-            moveBy(delta = Offset(offsetToSwitch, 0f))
-        }
-
-        composeTestRule.wait(500L)
-        switchStaysUnchanged(initialCaptureMode)
-
-        // should change value after release
-        captureToggleNode.performTouchInput {
-            up()
-        }
+        composeTestRule.onNodeWithTag(composeTestRule.captureModeOptionTag(targetCaptureMode))
+            .assertExists()
+            .performClick()
         composeTestRule.waitForCaptureModeToggleState(targetCaptureMode)
+        switchStaysUnchanged(targetCaptureMode)
     }
 
     @Test
-    fun jcaSwitch_isNotVisibleWhileRecording(): Unit =
+    fun modeSelector_isNotVisibleWhileRecording(): Unit =
         runMainActivityMediaStoreAutoDeleteScenarioTest(
             mediaUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         ) {
@@ -476,13 +467,13 @@ internal class CaptureModeSettingsTest {
             composeTestRule.initializeCaptureSwitch(captureMode = CaptureMode.VIDEO_ONLY)
             // start recording
             composeTestRule.tapStartLockedVideoRecording()
-            // check that recording
-            composeTestRule.waitForNodeWithTagToDisappear(CAPTURE_MODE_TOGGLE_BUTTON)
+            // check that the selector is hidden while recording
+            composeTestRule.waitForNodeWithTagToDisappear(HYPEROS_MODE_SELECTOR)
 
             // stop recording
             composeTestRule.onNodeWithTag(CAPTURE_BUTTON).assertExists().performClick()
 
-            composeTestRule.waitForNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON)
+            composeTestRule.waitForNodeWithTag(HYPEROS_MODE_SELECTOR)
             composeTestRule.waitForCaptureModeToggleState(CaptureMode.VIDEO_ONLY)
 
             deleteFilesInDirAfterTimestamp(MOVIES_DIR_PATH, instrumentation, timeStamp)

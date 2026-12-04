@@ -22,6 +22,7 @@ import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsController
 
 /**
@@ -34,6 +35,10 @@ import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsControl
  * @param setImageFormatAction The action to perform when [setImageFormat] is called.
  * @param setCaptureModeAction The action to perform when [setCaptureMode] is called.
  * @param setCaptureSubModeAction The action to perform when [setCaptureSubMode] is called.
+ * @param setVideoQualityAction The action to perform when [setVideoQuality] is called.
+ * @param setTargetFrameRateAction The action to perform when [setTargetFrameRate] is called.
+ * @param setCaptureModeAndSubModeAction The action to perform when [setCaptureModeAndSubMode] is
+ * called.
  */
 class FakeQuickSettingsController(
     var setLensFacingAction: (LensFacing) -> Unit = {},
@@ -42,7 +47,10 @@ class FakeQuickSettingsController(
     var setDynamicRangeAction: (DynamicRange) -> Unit = {},
     var setImageFormatAction: (ImageOutputFormat) -> Unit = {},
     var setCaptureModeAction: (CaptureMode) -> Unit = {},
-    var setCaptureSubModeAction: (CaptureSubModeId) -> Unit = {}
+    var setCaptureSubModeAction: (CaptureSubModeId) -> Unit = {},
+    var setVideoQualityAction: (VideoQuality) -> Unit = {},
+    var setTargetFrameRateAction: (Int) -> Unit = {},
+    var setCaptureModeAndSubModeAction: (CaptureMode, CaptureSubModeId) -> Unit = { _, _ -> }
 ) : QuickSettingsController {
 
     override fun setLensFacing(lensFace: LensFacing) {
@@ -71,5 +79,20 @@ class FakeQuickSettingsController(
 
     override fun setCaptureSubMode(captureSubModeId: CaptureSubModeId) {
         setCaptureSubModeAction(captureSubModeId)
+    }
+
+    override fun setVideoQuality(videoQuality: VideoQuality) {
+        setVideoQualityAction(videoQuality)
+    }
+
+    override fun setTargetFrameRate(targetFrameRate: Int) {
+        setTargetFrameRateAction(targetFrameRate)
+    }
+
+    override fun setCaptureModeAndSubMode(
+        captureMode: CaptureMode,
+        captureSubModeId: CaptureSubModeId
+    ) {
+        setCaptureModeAndSubModeAction(captureMode, captureSubModeId)
     }
 }

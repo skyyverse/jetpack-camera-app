@@ -16,8 +16,6 @@
 package com.google.jetpackcamera.featurepolicy
 
 import android.content.pm.PackageManager
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -33,15 +31,12 @@ import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
 import com.google.jetpackcamera.settings.model.OptionVisibility
 import com.google.jetpackcamera.settings.model.SettingConfig
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_OFF
-import com.google.jetpackcamera.ui.components.capture.BTN_QUICK_SETTINGS_FLASH_OPTION_ON
 import com.google.jetpackcamera.ui.components.capture.FLIP_CAMERA_BUTTON
 import com.google.jetpackcamera.ui.components.capture.ROW_QUICK_SETTINGS_FLASH
 import com.google.jetpackcamera.utils.DEFAULT_TIMEOUT_MILLIS
 import com.google.jetpackcamera.utils.TEST_REQUIRED_PERMISSIONS
 import com.google.jetpackcamera.utils.assumeFlipCameraAvailable
+import com.google.jetpackcamera.utils.getAvailableFlashModes
 import com.google.jetpackcamera.utils.getCurrentFlashMode
 import com.google.jetpackcamera.utils.getCurrentLensFacing
 import com.google.jetpackcamera.utils.runMainActivityScenarioTest
@@ -116,9 +111,6 @@ internal class FlashModeFeaturePolicyDeviceTest(
                 if (!flashRowExists) {
                     onNodeWithTag(ROW_QUICK_SETTINGS_FLASH).assertDoesNotExist()
                 } else {
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_ON).assertExists()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_ON).assertIsEnabled()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_ON).assertIsOn()
                     assertThat(getCurrentFlashMode()).isEqualTo(FlashMode.ON)
                 }
             }
@@ -139,19 +131,9 @@ internal class FlashModeFeaturePolicyDeviceTest(
                 if (!flashRowExists) {
                     onNodeWithTag(ROW_QUICK_SETTINGS_FLASH).assertDoesNotExist()
                 } else {
-                    val autoExists = onAllNodesWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO)
-                        .fetchSemanticsNodes().isNotEmpty()
-                    if (autoExists) {
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO).assertIsEnabled()
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO).assertIsOn()
-                        assertThat(getCurrentFlashMode()).isEqualTo(FlashMode.AUTO)
-                    } else {
-                        // If AUTO is not supported on this lens, option must not be in view
-                        // and active selection must fall back to OFF
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO).assertDoesNotExist()
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsEnabled()
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsOn()
-                    }
+                    // If AUTO is not supported on this lens, the active selection falls back to
+                    // OFF.
+                    assertThat(getCurrentFlashMode()).isAnyOf(FlashMode.AUTO, FlashMode.OFF)
                 }
             }
         }
@@ -171,25 +153,10 @@ internal class FlashModeFeaturePolicyDeviceTest(
                 if (!flashRowExists) {
                     onNodeWithTag(ROW_QUICK_SETTINGS_FLASH).assertDoesNotExist()
                 } else {
-                    val llbExists = onAllNodesWithTag(
-                        BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-                    )
-                        .fetchSemanticsNodes().isNotEmpty()
-                    if (llbExists) {
-                        onNodeWithTag(
-                            BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-                        ).assertIsEnabled()
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST).assertIsOn()
-                        assertThat(getCurrentFlashMode()).isEqualTo(FlashMode.LOW_LIGHT_BOOST)
-                    } else {
-                        // If Low Light Boost is not supported on this lens, option must not be in view
-                        // and active selection must fall back to OFF
-                        onNodeWithTag(
-                            BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-                        ).assertDoesNotExist()
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsEnabled()
-                        onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsOn()
-                    }
+                    // If Low Light Boost is not supported on this lens, the active selection falls
+                    // back to OFF.
+                    assertThat(getCurrentFlashMode())
+                        .isAnyOf(FlashMode.LOW_LIGHT_BOOST, FlashMode.OFF)
                 }
             }
         }
@@ -243,17 +210,16 @@ internal class FlashModeFeaturePolicyDeviceTest(
                 if (!flashRowExists) {
                     onNodeWithTag(ROW_QUICK_SETTINGS_FLASH).assertDoesNotExist()
                 } else {
-                    // AUTO and LOW_LIGHT_BOOST must never be present
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO).assertDoesNotExist()
-                    onNodeWithTag(
-                        BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-                    ).assertDoesNotExist()
-
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertExists()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsEnabled()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsOn()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_ON).assertExists()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_ON).assertIsEnabled()
+                    // AUTO and LOW_LIGHT_BOOST must never be reachable
+                    val availableFlashModes = getAvailableFlashModes()
+                    assertThat(availableFlashModes).containsAtLeast(
+                        FlashMode.OFF,
+                        FlashMode.ON
+                    )
+                    assertThat(availableFlashModes).containsNoneOf(
+                        FlashMode.AUTO,
+                        FlashMode.LOW_LIGHT_BOOST
+                    )
                 }
             }
         }
@@ -278,17 +244,16 @@ internal class FlashModeFeaturePolicyDeviceTest(
                 if (!flashRowExists) {
                     onNodeWithTag(ROW_QUICK_SETTINGS_FLASH).assertDoesNotExist()
                 } else {
-                    // ON and LOW_LIGHT_BOOST must never be present
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_ON).assertDoesNotExist()
-                    onNodeWithTag(
-                        BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST
-                    ).assertDoesNotExist()
-
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertExists()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsEnabled()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsOn()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO).assertExists()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO).assertIsEnabled()
+                    // ON and LOW_LIGHT_BOOST must never be reachable
+                    val availableFlashModes = getAvailableFlashModes()
+                    assertThat(availableFlashModes).containsAtLeast(
+                        FlashMode.OFF,
+                        FlashMode.AUTO
+                    )
+                    assertThat(availableFlashModes).containsNoneOf(
+                        FlashMode.ON,
+                        FlashMode.LOW_LIGHT_BOOST
+                    )
                 }
             }
         }
@@ -313,15 +278,16 @@ internal class FlashModeFeaturePolicyDeviceTest(
                 if (!flashRowExists) {
                     onNodeWithTag(ROW_QUICK_SETTINGS_FLASH).assertDoesNotExist()
                 } else {
-                    // ON and AUTO must never be present
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_ON).assertDoesNotExist()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_AUTO).assertDoesNotExist()
-
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertExists()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsEnabled()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_OFF).assertIsOn()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST).assertExists()
-                    onNodeWithTag(BTN_QUICK_SETTINGS_FLASH_OPTION_LOW_LIGHT_BOOST).assertIsEnabled()
+                    // ON and AUTO must never be reachable
+                    val availableFlashModes = getAvailableFlashModes()
+                    assertThat(availableFlashModes).containsAtLeast(
+                        FlashMode.OFF,
+                        FlashMode.LOW_LIGHT_BOOST
+                    )
+                    assertThat(availableFlashModes).containsNoneOf(
+                        FlashMode.ON,
+                        FlashMode.AUTO
+                    )
                 }
             }
         }

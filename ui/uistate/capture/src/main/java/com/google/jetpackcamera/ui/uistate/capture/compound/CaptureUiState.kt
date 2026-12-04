@@ -16,12 +16,15 @@
 package com.google.jetpackcamera.ui.uistate.capture.compound
 
 import com.google.jetpackcamera.core.camera.VideoRecordingState
+import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.model.ExternalCaptureMode
+import com.google.jetpackcamera.model.TARGET_FPS_AUTO
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
 import com.google.jetpackcamera.ui.uistate.capture.AudioUiState
 import com.google.jetpackcamera.ui.uistate.capture.CameraErrorUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
+import com.google.jetpackcamera.ui.uistate.capture.CaptureModeOption
 import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureSubModeUiState
 import com.google.jetpackcamera.ui.uistate.capture.ElapsedTimeUiState
@@ -65,6 +68,13 @@ sealed interface CaptureUiState {
      * @property stabilizationUiState The UI state for the video stabilization setting.
      * @property flashModeUiState The UI state for the flash mode setting.
      * @property videoQuality The currently selected video quality.
+     * @property targetFrameRate The currently selected video frame rate.
+     * @property supportedVideoQualities The video qualities supported by the current lens and
+     * dynamic range.
+     * @property supportedFrameRates The fixed frame rates supported by the current lens.
+     * @property captureMode The active capture mode.
+     * @property availableCaptureModeOptions The photo/video and sub-mode options available for
+     * the current lens.
      * @property audioUiState The UI state for audio recording.
      * @property elapsedTimeUiState The UI state for the elapsed time display during video recording.
      * @property captureButtonUiState The UI state for the capture button.
@@ -92,6 +102,11 @@ sealed interface CaptureUiState {
         val stabilizationUiState: StabilizationUiState = StabilizationUiState.Disabled,
         val flashModeUiState: FlashModeUiState = FlashModeUiState.Unavailable,
         val videoQuality: VideoQuality = VideoQuality.UNSPECIFIED,
+        val targetFrameRate: Int = TARGET_FPS_AUTO,
+        val supportedVideoQualities: List<VideoQuality> = emptyList(),
+        val supportedFrameRates: List<Int> = emptyList(),
+        val captureMode: CaptureMode = CaptureMode.STANDARD,
+        val availableCaptureModeOptions: List<CaptureModeOption> = emptyList(),
         val audioUiState: AudioUiState = AudioUiState.Disabled,
         val elapsedTimeUiState: ElapsedTimeUiState = ElapsedTimeUiState.Unavailable,
         val captureButtonUiState: CaptureButtonUiState = CaptureButtonUiState.Unavailable,

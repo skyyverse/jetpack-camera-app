@@ -86,6 +86,7 @@ import com.google.jetpackcamera.ui.uistate.SnackbarData
 import com.google.jetpackcamera.ui.uistate.capture.AspectRatioUiState
 import com.google.jetpackcamera.ui.uistate.capture.CameraErrorUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureButtonUiState
+import com.google.jetpackcamera.ui.uistate.capture.CaptureModeOption
 import com.google.jetpackcamera.ui.uistate.capture.CaptureModeToggleUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureModeUiState
 import com.google.jetpackcamera.ui.uistate.capture.CaptureSubModeOption
@@ -159,7 +160,11 @@ class CaptureScaffoldTest {
                     imageOnlyUiState = SingleSelectableUiState.SelectableUi(CaptureMode.IMAGE_ONLY),
                     videoOnlyUiState = SingleSelectableUiState.SelectableUi(CaptureMode.VIDEO_ONLY)
                 ),
-                quickSettingsUiState = availableQuickSettingsUiState
+                quickSettingsUiState = availableQuickSettingsUiState,
+                availableCaptureModeOptions = captureModeOptionsFor(
+                    CaptureMode.IMAGE_ONLY,
+                    CaptureSubModeUiState.Unavailable
+                )
             )
         )
 
@@ -178,7 +183,7 @@ class CaptureScaffoldTest {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DROP_DOWN).assertIsDisplayed()
         composeTestRule.onNodeWithTag(TOP_START_BUTTON_TAG).assertIsDisplayed()
 
@@ -194,7 +199,7 @@ class CaptureScaffoldTest {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_TOGGLE_BUTTON).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
         composeTestRule.onNodeWithTag(QUICK_SETTINGS_DROP_DOWN).assertDoesNotExist()
         composeTestRule.onNodeWithTag(TOP_START_BUTTON_TAG).assertDoesNotExist()
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertIsDisplayed()
@@ -745,8 +750,42 @@ class CaptureScaffoldTest {
                 CaptureModeUiState.Unavailable
             }
         ),
-        captureSubModeUiState = subModes
+        captureSubModeUiState = subModes,
+        availableCaptureModeOptions = captureModeOptionsFor(mode, subModes)
     )
+
+    private fun captureModeOptionsFor(
+        mode: CaptureMode,
+        subModes: CaptureSubModeUiState
+    ): List<CaptureModeOption> {
+        val options = mutableListOf(
+            CaptureModeOption(
+                captureMode = CaptureMode.IMAGE_ONLY,
+                subModeId = CaptureSubModeId.DEFAULT,
+                labelResId = R.string.quick_settings_text_capture_mode_image_only
+            ),
+            CaptureModeOption(
+                captureMode = CaptureMode.VIDEO_ONLY,
+                subModeId = CaptureSubModeId.DEFAULT,
+                labelResId = R.string.quick_settings_text_capture_mode_video_only
+            )
+        )
+        if (subModes is CaptureSubModeUiState.Available) {
+            subModes.availableSubModes
+                .mapNotNull {
+                    (it as? SingleSelectableUiState.SelectableUi<CaptureSubModeOption>)?.value
+                }
+                .filter { it.id != CaptureSubModeId.DEFAULT }
+                .forEach { subMode ->
+                    options += CaptureModeOption(
+                        captureMode = mode,
+                        subModeId = subMode.id,
+                        labelResId = subMode.labelResId
+                    )
+                }
+        }
+        return options
+    }
 
     private fun recordingUiState(
         mode: CaptureMode = CaptureMode.VIDEO_ONLY,
@@ -830,7 +869,7 @@ class CaptureScaffoldTest {
         }
         composeTestRule.mainClock.advanceTimeByFrame()
 
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
 
         // Starting: carousel disappears immediately, elapsed time not yet visible.
@@ -841,7 +880,7 @@ class CaptureScaffoldTest {
         )
         composeTestRule.mainClock.advanceTimeByFrame()
 
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
 
         // Active: elapsed time fades in while carousel remains absent.
@@ -849,7 +888,7 @@ class CaptureScaffoldTest {
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.mainClock.advanceTimeByFrame()
 
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertIsDisplayed()
     }
 
@@ -869,7 +908,7 @@ class CaptureScaffoldTest {
             }
         }
         composeTestRule.mainClock.advanceTimeByFrame()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
 
         // Start recording and settle fade-in.
         captureUiState = recordingUiState(elapsedTimeNanos = FIVE_SECONDS_NANOS)
@@ -877,7 +916,7 @@ class CaptureScaffoldTest {
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG)
             .assertIsDisplayed()
             .assertTextEquals("0:05")
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         // Stop recording while staying in VIDEO_ONLY (carousel UI state becomes Available at once).
         captureUiState = idleUiStateForMode(
@@ -892,26 +931,28 @@ class CaptureScaffoldTest {
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG)
             .assertIsDisplayed()
             .assertTextEquals("0:05")
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         // Still inside the 1,500ms hold window.
         composeTestRule.mainClock.advanceTimeBy(1_400L)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG)
             .assertIsDisplayed()
             .assertTextEquals("0:05")
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         // Mid-fadeOut (~1,650ms after stop): still no overlap with carousel.
         composeTestRule.mainClock.advanceTimeBy(250L)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertExists()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         // After the 1,500ms delay + 300ms fade-out completes, elapsed time unmounts and carousel
         // appears.
         composeTestRule.mainClock.advanceTimeBy(400L)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(DUAL_SUB_MODE_ID.carouselOptionTag).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            hyperosModeOptionTag(CaptureMode.VIDEO_ONLY.name, DUAL_SUB_MODE_ID.value)
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -944,7 +985,7 @@ class CaptureScaffoldTest {
         )
         composeTestRule.mainClock.advanceTimeBy(500L)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         // Rapidly switch from VIDEO_ONLY to IMAGE_ONLY during the 1,500ms hold window.
         captureUiState = idleUiStateForMode(
@@ -956,8 +997,10 @@ class CaptureScaffoldTest {
 
         // Exit animation must cancel immediately and show the photo carousel without waiting 1.8s.
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(NIGHT_SUB_MODE_ID.carouselOptionTag).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            hyperosModeOptionTag(CaptureMode.IMAGE_ONLY.name, NIGHT_SUB_MODE_ID.value)
+        ).assertIsDisplayed()
 
         // Switching back to VIDEO_ONLY must not resurrect the cancelled elapsed time readout.
         captureUiState = idleUiStateForMode(
@@ -968,8 +1011,10 @@ class CaptureScaffoldTest {
         composeTestRule.mainClock.advanceTimeBy(MODE_SWITCH_SETTLE_MS)
 
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(DUAL_SUB_MODE_ID.carouselOptionTag).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(
+            hyperosModeOptionTag(CaptureMode.VIDEO_ONLY.name, DUAL_SUB_MODE_ID.value)
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -1005,14 +1050,14 @@ class CaptureScaffoldTest {
                 .onAllNodes(hasTestTag(ELAPSED_TIME_TAG))
                 .fetchSemanticsNodes().isNotEmpty()
             val hasCarousel = composeTestRule
-                .onAllNodes(hasTestTag(CAPTURE_MODE_CAROUSEL))
+                .onAllNodes(hasTestTag(HYPEROS_MODE_SELECTOR))
                 .fetchSemanticsNodes().isNotEmpty()
             assertThat(hasElapsed && hasCarousel).isFalse()
         }
 
         // After advancing > 2 seconds, exit has completed and carousel is visible.
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
     }
 
     @Test
@@ -1043,7 +1088,7 @@ class CaptureScaffoldTest {
         )
         composeTestRule.mainClock.advanceTimeBy(500L)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         // Start second recording mid-cooldown.
         captureUiState = captureUiState.copy(
@@ -1052,11 +1097,11 @@ class CaptureScaffoldTest {
             captureSubModeUiState = CaptureSubModeUiState.Unavailable
         )
         composeTestRule.mainClock.advanceTimeBy(100L)
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         captureUiState = recordingUiState(elapsedTimeNanos = 1_000_000_000L)
         composeTestRule.mainClock.advanceTimeBy(1_500L)
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG)
             .assertIsDisplayed()
             .assertTextEquals("0:01")
@@ -1099,11 +1144,11 @@ class CaptureScaffoldTest {
         )
         composeTestRule.mainClock.advanceTimeBy(500L)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         composeTestRule.mainClock.advanceTimeBy(1_600L)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
     }
 
     @Test
@@ -1124,13 +1169,13 @@ class CaptureScaffoldTest {
             }
         }
         composeTestRule.mainClock.advanceTimeByFrame()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
 
         captureUiState = recordingUiState(elapsedTimeNanos = FIVE_SECONDS_NANOS)
         composeTestRule.mainClock.advanceTimeBy(MODE_SWITCH_SETTLE_MS)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertDoesNotExist()
 
         captureUiState = idleUiStateForMode(
             mode = CaptureMode.VIDEO_ONLY,
@@ -1139,7 +1184,7 @@ class CaptureScaffoldTest {
         )
         composeTestRule.mainClock.advanceTimeBy(MODE_SWITCH_SETTLE_MS)
         composeTestRule.onNodeWithTag(ELAPSED_TIME_TAG).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(CAPTURE_MODE_CAROUSEL).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(HYPEROS_MODE_SELECTOR).assertIsDisplayed()
     }
 
     @Test

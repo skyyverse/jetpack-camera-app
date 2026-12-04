@@ -23,6 +23,7 @@ import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.ui.controller.quicksettings.QuickSettingsController
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +86,29 @@ class QuickSettingsControllerImpl(
     override fun setCaptureSubMode(captureSubModeId: CaptureSubModeId) {
         scope.launch {
             cameraSystemProvider().setCaptureSubMode(captureSubModeId)
+        }
+    }
+
+    override fun setVideoQuality(videoQuality: VideoQuality) {
+        scope.launch {
+            cameraSystemProvider().setVideoQuality(videoQuality)
+        }
+    }
+
+    override fun setTargetFrameRate(targetFrameRate: Int) {
+        scope.launch {
+            cameraSystemProvider().setTargetFrameRate(targetFrameRate)
+        }
+    }
+
+    override fun setCaptureModeAndSubMode(
+        captureMode: CaptureMode,
+        captureSubModeId: CaptureSubModeId
+    ) {
+        scope.launch {
+            val cameraSystem = cameraSystemProvider()
+            cameraSystem.setCaptureMode(captureMode)
+            cameraSystem.setCaptureSubMode(captureSubModeId)
         }
     }
 
