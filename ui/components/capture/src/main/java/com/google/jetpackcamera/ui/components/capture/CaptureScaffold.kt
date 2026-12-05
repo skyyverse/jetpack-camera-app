@@ -1030,6 +1030,7 @@ fun CaptureScaffold(
                 supportedVideoQualities = ready.supportedVideoQualities,
                 selectedTargetFrameRate = ready.targetFrameRate,
                 supportedFrameRates = ready.supportedFrameRates,
+                isForce60FpsEnabled = ready.isForce60FpsEnabled,
                 controller = quickSettingsController,
                 onNavigateToSettings = {
                     dismissQuickSettings()

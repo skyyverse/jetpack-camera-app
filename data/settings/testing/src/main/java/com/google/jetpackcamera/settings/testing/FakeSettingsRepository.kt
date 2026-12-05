@@ -94,6 +94,11 @@ class FakeSettingsRepository(
             _defaultCameraAppSettings.value.copy(targetFrameRate = targetFrameRate)
     }
 
+    override suspend fun updateForce60FpsEnabled(force60FpsEnabled: Boolean) {
+        _defaultCameraAppSettings.value =
+            _defaultCameraAppSettings.value.copy(force60FpsEnabled = force60FpsEnabled)
+    }
+
     override suspend fun updateImageFormat(imageFormat: ImageOutputFormat) {
         _defaultCameraAppSettings.value =
             _defaultCameraAppSettings.value.copy(imageFormat = imageFormat)

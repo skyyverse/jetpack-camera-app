@@ -73,6 +73,7 @@ import com.google.jetpackcamera.settings.ui.DIALOG_LOCATION_PERMISSION_RATIONALE
 import com.google.jetpackcamera.settings.ui.DarkModeSetting
 import com.google.jetpackcamera.settings.ui.DefaultCameraFacing
 import com.google.jetpackcamera.settings.ui.FlashModeSetting
+import com.google.jetpackcamera.settings.ui.Force60FpsSetting
 import com.google.jetpackcamera.settings.ui.LocationSetting
 import com.google.jetpackcamera.settings.ui.LowLightBoostPrioritySetting
 import com.google.jetpackcamera.settings.ui.MaxVideoDurationSetting
@@ -301,7 +302,8 @@ fun DefaultRecordingSettings(viewModel: SettingsViewModel = hiltViewModel()) {
         setVideoAudio = viewModel::setVideoAudio,
         setMaxVideoDuration = viewModel::setMaxVideoDuration,
         setStabilizationMode = viewModel::setStabilizationMode,
-        setVideoQuality = viewModel::setVideoQuality
+        setVideoQuality = viewModel::setVideoQuality,
+        setForce60FpsEnabled = viewModel::setForce60FpsEnabled
     )
 }
 
@@ -313,6 +315,7 @@ fun DefaultRecordingSettings(viewModel: SettingsViewModel = hiltViewModel()) {
  * @param setMaxVideoDuration Callback to set max video duration.
  * @param setStabilizationMode Callback to set stabilization mode.
  * @param setVideoQuality Callback to set video quality.
+ * @param setForce60FpsEnabled Callback to enable or disable the experimental 60 FPS override.
  */
 @Composable
 fun DefaultRecordingSettings(
@@ -320,7 +323,8 @@ fun DefaultRecordingSettings(
     setVideoAudio: (Boolean) -> Unit,
     setMaxVideoDuration: (Long) -> Unit,
     setStabilizationMode: (StabilizationMode) -> Unit,
-    setVideoQuality: (VideoQuality) -> Unit
+    setVideoQuality: (VideoQuality) -> Unit,
+    setForce60FpsEnabled: (Boolean) -> Unit
 ) {
     SectionHeader(title = stringResource(R.string.section_title_recording_settings))
 
@@ -342,6 +346,11 @@ fun DefaultRecordingSettings(
     VideoQualitySetting(
         videQualityUiState = enabledState.videoQualityUiState,
         setVideoQuality = setVideoQuality
+    )
+
+    Force60FpsSetting(
+        isEnabled = enabledState.force60FpsEnabled,
+        setForce60FpsEnabled = setForce60FpsEnabled
     )
 }
 

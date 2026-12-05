@@ -32,6 +32,7 @@ import com.google.jetpackcamera.core.location.testing.FakeLocationProvider
 import com.google.jetpackcamera.data.camera.CameraSystemRepository
 import com.google.jetpackcamera.data.media.testing.FakeMediaRepository
 import com.google.jetpackcamera.feature.preview.navigation.PreviewRoute
+import com.google.jetpackcamera.model.CameraError
 import com.google.jetpackcamera.model.CaptureMode
 import com.google.jetpackcamera.model.CaptureSubModeId
 import com.google.jetpackcamera.model.ExternalCaptureMode
@@ -39,6 +40,9 @@ import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.model.MirrorMode
 import com.google.jetpackcamera.model.SaveMode
+import com.google.jetpackcamera.model.TARGET_FPS_30
+import com.google.jetpackcamera.model.TARGET_FPS_60
+import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
 import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
@@ -75,7 +79,8 @@ class PreviewViewModelTest {
 
     private fun createFakeCameraSystemRepository(
         cameraSystem: FakeCameraSystem,
-        externalCaptureMode: ExternalCaptureMode = ExternalCaptureMode.Standard
+        externalCaptureMode: ExternalCaptureMode = ExternalCaptureMode.Standard,
+        initialSettings: CameraAppSettings = CameraAppSettings()
     ) = object : CameraSystemRepository {
         override val surfaceRequest = cameraSystem.getSurfaceRequest()
         override val systemConstraints = cameraSystem.getSystemConstraints()
@@ -85,12 +90,12 @@ class PreviewViewModelTest {
 
         override suspend fun getCameraSystem(): CameraSystem {
             cameraSystem.initialize(
-                CameraAppSettings().applyExternalCaptureMode(externalCaptureMode)
+                initialSettings.applyExternalCaptureMode(externalCaptureMode)
             ) {}
             return cameraSystem
         }
         override suspend fun getInitialDefaultCameraAppSettings(): CameraAppSettings =
-            CameraAppSettings()
+            initialSettings
         override suspend fun getSupportedMimeTypes(): List<String> = emptyList()
     }
 
@@ -405,6 +410,49 @@ class PreviewViewModelTest {
         assertThat(snackbarToShow?.isError).isTrue()
         assertThat(snackbarToShow?.cookie).startsWith("CaptureSubMode-")
     }
+
+    @Test
+    fun forced60FpsStreamConfigError_restoresLastKnownGoodSettings() =
+        runTest(StandardTestDispatcher()) {
+            val initialSettings = CameraAppSettings(
+                targetFrameRate = TARGET_FPS_30,
+                videoQuality = VideoQuality.FHD
+            )
+            val settingsRepository = FakeSettingsRepository(initialSettings)
+            val viewModel = PreviewViewModel(
+                cameraSystemRepository = createFakeCameraSystemRepository(
+                    cameraSystem,
+                    initialSettings = initialSettings
+                ),
+                settingsRepository = settingsRepository,
+                mediaRepository = FakeMediaRepository(),
+                locationProvider = java.util.Optional.of(FakeLocationProvider()),
+                savedStateHandle = SavedStateHandle(),
+                defaultSaveMode = SaveMode.Immediate,
+                cameraFeaturePolicy = defaultTestPolicy
+            )
+            startCameraUntilRunning(viewModel)
+
+            settingsRepository.updateForce60FpsEnabled(true)
+            advanceUntilIdle()
+            settingsRepository.updateTargetFrameRate(TARGET_FPS_60)
+            advanceUntilIdle()
+
+            cameraSystem.setCurrentCameraState(
+                CameraState(cameraError = CameraError.StreamConfigError)
+            )
+            advanceUntilIdle()
+
+            val restoredSettings = settingsRepository.getCurrentDefaultCameraAppSettings()
+            assertThat(restoredSettings.force60FpsEnabled).isTrue()
+            assertThat(restoredSettings.targetFrameRate).isEqualTo(TARGET_FPS_30)
+            assertThat(restoredSettings.videoQuality).isEqualTo(VideoQuality.FHD)
+
+            val snackbarToShow = viewModel.snackBarUiState.value.snackBarQueue.peek()
+            assertThat(snackbarToShow).isNotNull()
+            assertThat(snackbarToShow?.isError).isTrue()
+            assertThat(snackbarToShow?.cookie).startsWith("Force60Fps-")
+        }
 
     @Test
     fun locationUpdates_withLocationProviderPresent_triggersUpdates() =

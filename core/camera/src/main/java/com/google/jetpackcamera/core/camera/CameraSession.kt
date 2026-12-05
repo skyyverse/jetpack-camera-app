@@ -90,6 +90,7 @@ import com.google.jetpackcamera.model.LowLightBoostState
 import com.google.jetpackcamera.model.MirrorMode
 import com.google.jetpackcamera.model.SaveLocation
 import com.google.jetpackcamera.model.StabilizationMode
+import com.google.jetpackcamera.model.TARGET_FPS_60
 import com.google.jetpackcamera.model.TARGET_FPS_AUTO
 import com.google.jetpackcamera.model.TestPattern
 import com.google.jetpackcamera.model.VideoQuality
@@ -165,6 +166,7 @@ internal suspend fun CameraSessionContext.runSingleCameraSession(
                     cameraProvider.getCameraInfo(initialCameraSelector),
                     sessionSettings.aspectRatio,
                     sessionSettings.targetFrameRate,
+                    sessionSettings.force60FpsEnabled,
                     sessionSettings.stabilizationMode,
                     sessionSettings.dynamicRange,
                     sessionSettings.videoQuality,
@@ -975,12 +977,14 @@ fun CameraSessionContext.createVideoUseCase(
     cameraInfo: CameraInfo,
     aspectRatio: AspectRatio,
     targetFrameRate: Int,
+    force60FpsEnabled: Boolean,
     stabilizationMode: StabilizationMode,
     dynamicRange: DynamicRange,
     videoQuality: VideoQuality,
     mirrorMode: MirrorMode
 ): VideoCapture<Recorder> {
     val sensorLandscapeRatio = cameraInfo.sensorLandscapeRatio
+    val isForced60Fps = force60FpsEnabled && targetFrameRate == TARGET_FPS_60
     val recorder = Recorder.Builder()
         .setAspectRatio(
             getAspectRatioForUseCase(sensorLandscapeRatio, aspectRatio)
@@ -989,14 +993,21 @@ fun CameraSessionContext.createVideoUseCase(
             (backgroundContext[ContinuationInterceptor] as? CoroutineDispatcher)
                 ?.let { setExecutor(it.asExecutor()).ignoreResult() }
             videoQuality.toQuality()?.let { quality ->
-                // Allow falling back to a lower or higher supported quality rather than crashing
-                // if the requested quality cannot be satisfied by the active stream combination.
-                setQualitySelector(
-                    QualitySelector.from(
-                        quality,
-                        FallbackStrategy.lowerQualityOrHigherThan(quality)
+                if (isForced60Fps) {
+                    // Do not silently downgrade resolution or frame rate for an experimental
+                    // 60 FPS request. A failed bind is surfaced as a stream configuration error.
+                    setQualitySelector(QualitySelector.from(quality))
+                } else {
+                    // Allow falling back to a lower or higher supported quality rather than
+                    // crashing if the requested quality cannot be satisfied by the active stream
+                    // combination.
+                    setQualitySelector(
+                        QualitySelector.from(
+                            quality,
+                            FallbackStrategy.lowerQualityOrHigherThan(quality)
+                        )
                     )
-                )
+                }
             }
         }.build()
 

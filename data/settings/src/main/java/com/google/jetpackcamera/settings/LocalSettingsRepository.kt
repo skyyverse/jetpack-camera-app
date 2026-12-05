@@ -85,6 +85,10 @@ class LocalSettingsRepository @Inject constructor(
         settingsDataSource.updateTargetFrameRate(targetFrameRate)
     }
 
+    override suspend fun updateForce60FpsEnabled(force60FpsEnabled: Boolean) {
+        settingsDataSource.updateForce60FpsEnabled(force60FpsEnabled)
+    }
+
     override suspend fun updateImageFormat(imageFormat: ImageOutputFormat) {
         settingsDataSource.updateImageFormat(imageFormat)
     }

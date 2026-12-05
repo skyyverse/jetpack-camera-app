@@ -60,7 +60,8 @@ sealed interface SettingsUiState {
         val videoQualityUiState: VideoQualityUiState,
         val audioUiState: AudioUiState,
         val locationUiState: LocationUiState,
-        val lowLightBoostPriorityUiState: LowLightBoostPriorityUiState
+        val lowLightBoostPriorityUiState: LowLightBoostPriorityUiState,
+        val force60FpsEnabled: Boolean = false
     ) : SettingsUiState
 }
 
@@ -184,7 +185,8 @@ sealed interface FpsUiState {
         val fpsThirtyState: SingleSelectableState,
         val fpsSixtyState: SingleSelectableState,
         // Contains text like "Selected FPS only supported by rear lens"
-        val additionalContext: String = ""
+        val additionalContext: String = "",
+        val isForce60FpsEnabled: Boolean = false
     ) : FpsUiState
 
     // FPS selection completely disabled. Cannot open dialog.
@@ -375,7 +377,8 @@ val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
         fpsThirtyState = SingleSelectableState.Selectable,
         fpsSixtyState = SingleSelectableState.Disabled(
             DeviceUnsupportedRationale(R.string.fps_rationale_prefix)
-        )
+        ),
+        isForce60FpsEnabled = DEFAULT_CAMERA_APP_SETTINGS.force60FpsEnabled
     ),
     lensFlipUiState = FlipLensUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.cameraLensFacing),
     mirrorModeUiState = MirrorModeUiState.Enabled(DEFAULT_CAMERA_APP_SETTINGS.mirrorMode),
@@ -389,5 +392,6 @@ val TYPICAL_SETTINGS_UISTATE = SettingsUiState.Enabled(
     ),
     lowLightBoostPriorityUiState = LowLightBoostPriorityUiState.Enabled(
         DEFAULT_CAMERA_APP_SETTINGS.lowLightBoostPriority
-    )
+    ),
+    force60FpsEnabled = DEFAULT_CAMERA_APP_SETTINGS.force60FpsEnabled
 )

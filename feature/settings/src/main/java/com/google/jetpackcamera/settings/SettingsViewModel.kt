@@ -126,7 +126,8 @@ class SettingsViewModel @Inject constructor(
                     .restrictedBy(activeSubMode),
                 lowLightBoostPriorityUiState = LowLightBoostPriorityUiState.Enabled(
                     updatedSettings.lowLightBoostPriority
-                )
+                ),
+                force60FpsEnabled = updatedSettings.force60FpsEnabled
             )
         }.stateIn(
             scope = viewModelScope,
@@ -830,7 +831,8 @@ class SettingsViewModel @Inject constructor(
             fpsAutoState = SingleSelectableState.Selectable,
             fpsFifteenState = optionConstraintRationale[TARGET_FPS_15]!!,
             fpsThirtyState = optionConstraintRationale[TARGET_FPS_30]!!,
-            fpsSixtyState = optionConstraintRationale[TARGET_FPS_60]!!
+            fpsSixtyState = optionConstraintRationale[TARGET_FPS_60]!!,
+            isForce60FpsEnabled = cameraAppSettings.force60FpsEnabled
         )
     }
 
@@ -903,6 +905,20 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.updateTargetFrameRate(targetFrameRate)
             Log.d(TAG, "set target frame rate: $targetFrameRate")
+        }
+    }
+
+    fun setForce60FpsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            if (!enabled) {
+                val currentSettings =
+                    settingsRepository.getCurrentDefaultCameraAppSettings()
+                if (currentSettings.targetFrameRate == TARGET_FPS_60) {
+                    settingsRepository.updateTargetFrameRate(TARGET_FPS_30)
+                }
+            }
+            settingsRepository.updateForce60FpsEnabled(enabled)
+            Log.d(TAG, "set force 60 fps enabled: $enabled")
         }
     }
 

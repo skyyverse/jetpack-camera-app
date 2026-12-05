@@ -45,6 +45,7 @@ import com.google.jetpackcamera.model.MirrorMode
 import com.google.jetpackcamera.model.NONE_EFFECT_ID
 import com.google.jetpackcamera.model.StabilizationMode
 import com.google.jetpackcamera.model.TARGET_FPS_30
+import com.google.jetpackcamera.model.TARGET_FPS_60
 import com.google.jetpackcamera.model.TARGET_FPS_AUTO
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.model.CameraAppSettings
@@ -54,6 +55,7 @@ import com.google.jetpackcamera.settings.model.DEFAULT_CAMERA_APP_SETTINGS
 import com.google.jetpackcamera.settings.model.OptionVisibility
 import com.google.jetpackcamera.settings.model.SettingConfig
 import com.google.jetpackcamera.settings.model.TYPICAL_SYSTEM_CONSTRAINTS
+import com.google.jetpackcamera.settings.model.withForce60FpsEnabled
 import com.google.jetpackcamera.settings.testing.FakeConstraintsRepository
 import com.google.jetpackcamera.settings.testing.FakeSettingsDataSource
 import com.google.jetpackcamera.settings.testing.FakeSettingsRepository
@@ -406,6 +408,65 @@ internal class CameraAppSettingsViewModelTest {
 
         assertThat(initialDarkMode).isEqualTo(DarkMode.DARK)
         assertThat(newDarkMode).isEqualTo(DarkMode.SYSTEM)
+    }
+
+    @Test
+    fun force60Fps_reflectsStoredSettingAndUpdatesWhenToggled() =
+        runTest(StandardTestDispatcher()) {
+            val viewModel = createViewModelWithConstraints(
+                initialSettings = DEFAULT_CAMERA_APP_SETTINGS.copy(
+                    force60FpsEnabled = true
+                )
+            )
+
+            val initialEnabledState = viewModel.settingsUiState.first {
+                it is SettingsUiState.Enabled
+            }
+            assertThat(assertIsEnabled(initialEnabledState).force60FpsEnabled).isTrue()
+
+            viewModel.setForce60FpsEnabled(false)
+
+            val updatedEnabledState = viewModel.settingsUiState.first {
+                it is SettingsUiState.Enabled && !it.force60FpsEnabled
+            }
+            assertThat(assertIsEnabled(updatedEnabledState).force60FpsEnabled).isFalse()
+        }
+
+    @Test
+    fun disablingForce60Fps_whenTargetIs60_resetsTargetTo30() = runTest(StandardTestDispatcher()) {
+        val settingsRepository = LocalSettingsRepository(
+            FakeSettingsDataSource(
+                DEFAULT_CAMERA_APP_SETTINGS.copy(
+                    captureMode = CaptureMode.VIDEO_ONLY,
+                    force60FpsEnabled = true,
+                    targetFrameRate = TARGET_FPS_60
+                )
+            )
+        )
+        val viewModel = SettingsViewModel(
+            settingsRepository,
+            FakeConstraintsRepository(TYPICAL_SYSTEM_CONSTRAINTS.withForce60FpsEnabled())
+        ).apply {
+            setGrantedPermissions(mutableSetOf(Manifest.permission.RECORD_AUDIO))
+        }
+
+        val initialEnabledState = viewModel.settingsUiState.first {
+            it is SettingsUiState.Enabled
+        }
+        val initialFpsState = assertIsEnabled(initialEnabledState).fpsUiState
+        assertThat(initialFpsState).isInstanceOf(FpsUiState.Enabled::class.java)
+        assertThat((initialFpsState as FpsUiState.Enabled).currentSelection)
+            .isEqualTo(TARGET_FPS_60)
+
+        viewModel.setForce60FpsEnabled(false)
+        viewModel.settingsUiState.first {
+            it is SettingsUiState.Enabled && !it.force60FpsEnabled
+        }
+        advanceUntilIdle()
+
+        assertThat(
+            settingsRepository.getCurrentDefaultCameraAppSettings().targetFrameRate
+        ).isEqualTo(TARGET_FPS_30)
     }
 
     private fun createViewModelWithConstraints(

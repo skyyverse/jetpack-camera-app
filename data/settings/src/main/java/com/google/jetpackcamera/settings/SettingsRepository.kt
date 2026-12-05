@@ -56,6 +56,11 @@ interface SettingsRepository {
 
     suspend fun updateTargetFrameRate(targetFrameRate: Int)
 
+    /**
+     * Updates whether the experimental 60 FPS override is enabled for 1080p and 4K recording.
+     */
+    suspend fun updateForce60FpsEnabled(force60FpsEnabled: Boolean)
+
     suspend fun updateImageFormat(imageFormat: ImageOutputFormat)
 
     suspend fun updateMirrorMode(mirrorMode: MirrorMode)

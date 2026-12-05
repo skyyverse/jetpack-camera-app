@@ -506,7 +506,12 @@ fun TargetFpsSetting(
             when (fpsUiState.currentSelection) {
                 TARGET_FPS_15 -> stringResource(id = R.string.fps_description, TARGET_FPS_15)
                 TARGET_FPS_30 -> stringResource(id = R.string.fps_description, TARGET_FPS_30)
-                TARGET_FPS_60 -> stringResource(id = R.string.fps_description, TARGET_FPS_60)
+                TARGET_FPS_60 -> if (fpsUiState.isForce60FpsEnabled) {
+                    stringResource(id = R.string.fps_selector_sixty_experimental)
+                } else {
+                    stringResource(id = R.string.fps_description, TARGET_FPS_60)
+                }
+
                 TARGET_FPS_AUTO -> stringResource(id = R.string.fps_description_auto)
                 else -> TODO("Unhandled Target FPS")
             }
@@ -532,7 +537,13 @@ fun TargetFpsSetting(
                     listOf(TARGET_FPS_15, TARGET_FPS_30, TARGET_FPS_60).forEach { fpsOption ->
                         SingleChoiceSelector(
                             modifier = Modifier.testTag(getTargetFpsTestTag(fpsOption)),
-                            text = "%d".format(fpsOption),
+                            text = if (fpsOption == TARGET_FPS_60 &&
+                                fpsUiState.isForce60FpsEnabled
+                            ) {
+                                stringResource(id = R.string.fps_selector_sixty_experimental)
+                            } else {
+                                "%d".format(fpsOption)
+                            },
                             selected = fpsUiState.currentSelection == fpsOption,
                             onClick = { setTargetFps(fpsOption) },
                             selectableState = when (fpsOption) {
@@ -854,6 +865,30 @@ fun RecordingAudioSetting(
             is AudioUiState.Disabled, is AudioUiState.Enabled.Mute -> false
         },
         enabled = audioUiState is AudioUiState.Enabled
+    )
+}
+
+/**
+ * A settings item that toggles the experimental 60 FPS override for 1080p and 4K video recording.
+ *
+ * @param modifier Modifier to be applied to the setting layout.
+ * @param isEnabled Whether the override is currently enabled.
+ * @param setForce60FpsEnabled Callback invoked when the user toggles the switch.
+ */
+@Composable
+fun Force60FpsSetting(
+    modifier: Modifier = Modifier,
+    isEnabled: Boolean,
+    setForce60FpsEnabled: (Boolean) -> Unit
+) {
+    SwitchSettingUI(
+        modifier = modifier.testTag(BTN_SWITCH_SETTING_FORCE_60_FPS_TAG),
+        title = stringResource(id = R.string.force_60_fps_title),
+        description = stringResource(id = R.string.force_60_fps_description),
+        leadingIcon = null,
+        onSwitchChanged = setForce60FpsEnabled,
+        settingValue = isEnabled,
+        enabled = true
     )
 }
 

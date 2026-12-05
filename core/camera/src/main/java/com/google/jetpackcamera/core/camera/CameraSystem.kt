@@ -261,6 +261,14 @@ interface CameraSystem {
     suspend fun setTargetFrameRate(targetFrameRate: Int)
 
     /**
+     * Sets whether the experimental 60 FPS override is enabled for 1080p and 4K recording.
+     *
+     * @param force60FpsEnabled Whether to expose and attempt 60 FPS even when the camera does not
+     * advertise it.
+     */
+    suspend fun setForce60FpsEnabled(force60FpsEnabled: Boolean)
+
+    /**
      * Sets the maximum video duration.
      *
      * @param durationInMillis The maximum duration in milliseconds.
@@ -333,6 +341,11 @@ interface CameraSystem {
             applyDiff(new, CameraAppSettings::selectedCameraEffect, cameraSystem::setCameraEffect)
             applyDiff(new, CameraAppSettings::aspectRatio, cameraSystem::setAspectRatio)
             applyDiff(new, CameraAppSettings::stabilizationMode, cameraSystem::setStabilizationMode)
+            applyDiff(
+                new,
+                CameraAppSettings::force60FpsEnabled,
+                cameraSystem::setForce60FpsEnabled
+            )
             applyDiff(new, CameraAppSettings::targetFrameRate, cameraSystem::setTargetFrameRate)
             applyDiff(
                 new,

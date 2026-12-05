@@ -90,6 +90,11 @@ interface SettingsDataSource {
     suspend fun updateTargetFrameRate(targetFrameRate: Int)
 
     /**
+     * Updates whether the experimental 60 FPS override is enabled for 1080p and 4K recording.
+     */
+    suspend fun updateForce60FpsEnabled(force60FpsEnabled: Boolean)
+
+    /**
      * Updates the default image capture output format.
      */
     suspend fun updateImageFormat(imageFormat: ImageOutputFormat)

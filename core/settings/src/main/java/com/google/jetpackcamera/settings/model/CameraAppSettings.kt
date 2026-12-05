@@ -78,6 +78,12 @@ data class CameraAppSettings(
     val mirrorMode: MirrorMode = MirrorMode.OFF,
     val defaultZoomRatios: Map<LensFacing, Float> = mapOf(),
     val targetFrameRate: Int = TARGET_FPS_AUTO,
+    /**
+     * Whether 60 FPS should be exposed for 1080p and 4K recording even when the camera's
+     * reported capabilities do not advertise it. This is an experimental override that is
+     * enabled by default; requested configurations may still fail to bind.
+     */
+    val force60FpsEnabled: Boolean = true,
     val imageFormat: ImageOutputFormat = ImageOutputFormat.JPEG,
     val audioEnabled: Boolean = true,
     val deviceRotation: DeviceRotation = DeviceRotation.Natural,

@@ -72,6 +72,7 @@ sealed interface CaptureUiState {
      * @property supportedVideoQualities The video qualities supported by the current lens and
      * dynamic range.
      * @property supportedFrameRates The fixed frame rates supported by the current lens.
+     * @property isForce60FpsEnabled Whether the experimental 60 FPS override is enabled.
      * @property captureMode The active capture mode.
      * @property availableCaptureModeOptions The photo/video and sub-mode options available for
      * the current lens.
@@ -105,6 +106,7 @@ sealed interface CaptureUiState {
         val targetFrameRate: Int = TARGET_FPS_AUTO,
         val supportedVideoQualities: List<VideoQuality> = emptyList(),
         val supportedFrameRates: List<Int> = emptyList(),
+        val isForce60FpsEnabled: Boolean = false,
         val captureMode: CaptureMode = CaptureMode.STANDARD,
         val availableCaptureModeOptions: List<CaptureModeOption> = emptyList(),
         val audioUiState: AudioUiState = AudioUiState.Disabled,

@@ -31,6 +31,7 @@ import com.google.jetpackcamera.feature.preview.navigation.getCaptureUris
 import com.google.jetpackcamera.feature.preview.navigation.getDebugSettings
 import com.google.jetpackcamera.feature.preview.navigation.getExternalCaptureMode
 import com.google.jetpackcamera.feature.preview.navigation.getRequestedSaveMode
+import com.google.jetpackcamera.model.CameraError
 import com.google.jetpackcamera.model.CaptureEvent
 import com.google.jetpackcamera.model.DebugSettings
 import com.google.jetpackcamera.model.ExternalCaptureMode
@@ -40,7 +41,10 @@ import com.google.jetpackcamera.model.LowLightBoostState
 import com.google.jetpackcamera.model.MediaDescriptor
 import com.google.jetpackcamera.model.SaveLocation
 import com.google.jetpackcamera.model.SaveMode
+import com.google.jetpackcamera.model.TARGET_FPS_30
+import com.google.jetpackcamera.model.TARGET_FPS_60
 import com.google.jetpackcamera.model.VideoCaptureEvent
+import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.SettingsRepository
 import com.google.jetpackcamera.settings.model.CameraAppSettings
 import com.google.jetpackcamera.settings.model.CameraFeaturePolicy
@@ -181,6 +185,9 @@ class PreviewViewModel @Inject constructor(
         coroutineContext = viewModelScope.coroutineContext
     )
 
+    private var lastKnownGoodSettings: CameraAppSettings? = null
+    private var isHandlingForced60FpsFailure = false
+
     /**
      * Controller for managing zoom operations and animations.
      */
@@ -298,15 +305,36 @@ class PreviewViewModel @Inject constructor(
             launch {
                 var oldCameraAppSettings: CameraAppSettings =
                     cameraSystemRepository.getInitialDefaultCameraAppSettings()
+                lastKnownGoodSettings = oldCameraAppSettings.takeUnless {
+                    it.targetFrameRate == TARGET_FPS_60
+                }
                 isLocationEnabled.value = oldCameraAppSettings.locationEnabled
                 settingsRepository.defaultCameraAppSettings
                     .collect { new ->
                         isLocationEnabled.value = new.locationEnabled
+                        if (new.targetFrameRate != TARGET_FPS_60 &&
+                            cameraSystemRepository.currentCameraState.value.cameraError == null
+                        ) {
+                            lastKnownGoodSettings = new
+                        }
                         oldCameraAppSettings.applyDiffs(
                             new,
                             cameraSystemRepository.getCameraSystem()
                         )
                         oldCameraAppSettings = new
+                    }
+            }
+
+            launch {
+                cameraSystemRepository.currentCameraState
+                    .map { it.cameraError }
+                    .distinctUntilChanged()
+                    .collect { error ->
+                        if (error == CameraError.StreamConfigError) {
+                            restoreSettingsAfterForced60FpsFailure()
+                        } else if (error == null) {
+                            isHandlingForced60FpsFailure = false
+                        }
                     }
             }
 
@@ -370,6 +398,44 @@ class PreviewViewModel @Inject constructor(
                 launch { runLocationUpdatesWhileActive(provider) }
             }
         }
+    }
+
+    private suspend fun restoreSettingsAfterForced60FpsFailure() {
+        if (isHandlingForced60FpsFailure) return
+        val current = settingsRepository.getCurrentDefaultCameraAppSettings()
+        if (!current.force60FpsEnabled || current.targetFrameRate != TARGET_FPS_60) return
+
+        isHandlingForced60FpsFailure = true
+        val fallback = lastKnownGoodSettings
+            ?.takeUnless { it.targetFrameRate == TARGET_FPS_60 }
+            ?: current.copy(
+                force60FpsEnabled = false,
+                targetFrameRate = TARGET_FPS_30,
+                videoQuality = VideoQuality.UNSPECIFIED
+            )
+
+        if (fallback.targetFrameRate != current.targetFrameRate) {
+            settingsRepository.updateTargetFrameRate(fallback.targetFrameRate)
+        }
+        if (fallback.videoQuality != current.videoQuality) {
+            settingsRepository.updateVideoQuality(fallback.videoQuality)
+        }
+        if (fallback.stabilizationMode != current.stabilizationMode) {
+            settingsRepository.updateStabilizationMode(fallback.stabilizationMode)
+        }
+        if (fallback.force60FpsEnabled != current.force60FpsEnabled) {
+            settingsRepository.updateForce60FpsEnabled(fallback.force60FpsEnabled)
+        }
+
+        val cookieInt = snackBarController.incrementAndGetSnackBarCount()
+        snackBarController.addSnackBarData(
+            SnackbarData(
+                cookie = "Force60Fps-$cookieInt",
+                stringResource = R.string.force_60_fps_failure_message,
+                withDismissAction = true,
+                isError = true
+            )
+        )
     }
 
     private fun showSnackbarForCaptureEvent(event: CaptureEvent) {

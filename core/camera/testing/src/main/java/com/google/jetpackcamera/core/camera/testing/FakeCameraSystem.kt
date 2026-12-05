@@ -311,6 +311,12 @@ class FakeCameraSystem(defaultCameraSettings: CameraAppSettings = CameraAppSetti
         }
     }
 
+    override suspend fun setForce60FpsEnabled(force60FpsEnabled: Boolean) {
+        currentSettings.update { old ->
+            old.copy(force60FpsEnabled = force60FpsEnabled)
+        }
+    }
+
     override suspend fun setMaxVideoDuration(durationInMillis: Long) {
         currentSettings.update { old ->
             old.copy(maxVideoDurationMillis = durationInMillis)

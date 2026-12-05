@@ -19,9 +19,14 @@ import com.google.common.truth.Truth.assertThat
 import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.ImageOutputFormat
 import com.google.jetpackcamera.model.LensFacing
+import com.google.jetpackcamera.model.StabilizationMode
+import com.google.jetpackcamera.model.TARGET_FPS_30
+import com.google.jetpackcamera.model.TARGET_FPS_60
+import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.settings.model.CameraConstraints
 import com.google.jetpackcamera.settings.model.CameraSystemConstraints
 import com.google.jetpackcamera.settings.model.getSupportedMimeTypes
+import com.google.jetpackcamera.settings.model.withForce60FpsEnabled
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -124,6 +129,59 @@ class ConstraintsTest {
 
         assertThat(result[LensFacing.BACK]).containsExactly("image/jpeg", "video/mp4")
         assertThat(result[LensFacing.FRONT]).containsExactly("image/jpeg")
+    }
+
+    @Test
+    fun withForce60FpsEnabled_exposes60Fps1080pAnd4k_andKeepsStabilization() {
+        val constraints = CameraSystemConstraints(
+            availableLenses = listOf(LensFacing.BACK),
+            perLensConstraints = mapOf(
+                LensFacing.BACK to CameraConstraints(
+                    supportedStabilizationModes = setOf(StabilizationMode.ON),
+                    supportedFixedFrameRates = setOf(TARGET_FPS_30),
+                    supportedDynamicRanges = setOf(DynamicRange.SDR),
+                    supportedVideoQualitiesMap = mapOf(
+                        DynamicRange.SDR to listOf(VideoQuality.HD)
+                    ),
+                    supportedImageFormatsMap = emptyMap(),
+                    supportedIlluminants = emptySet(),
+                    supportedFlashModes = emptySet(),
+                    supportedZoomRange = null,
+                    unsupportedStabilizationFpsMap = mapOf(
+                        StabilizationMode.ON to setOf(TARGET_FPS_60)
+                    ),
+                    supportedTestPatterns = emptySet()
+                )
+            )
+        )
+
+        val forced = constraints.withForce60FpsEnabled()
+            .perLensConstraints.getValue(LensFacing.BACK)
+
+        assertThat(forced.supportedFixedFrameRates).contains(TARGET_FPS_60)
+        assertThat(forced.supportedVideoQualitiesMap.getValue(DynamicRange.SDR))
+            .containsExactly(VideoQuality.HD, VideoQuality.FHD, VideoQuality.UHD)
+        assertThat(forced.unsupportedStabilizationFpsMap.getValue(StabilizationMode.ON))
+            .doesNotContain(TARGET_FPS_60)
+    }
+
+    @Test
+    fun withForce60FpsEnabled_doesNotExposeFps_whenLensHasNoVideoSupport() {
+        val constraints = CameraSystemConstraints(
+            availableLenses = listOf(LensFacing.FRONT),
+            perLensConstraints = mapOf(
+                LensFacing.FRONT to createConstraints(
+                    imageFormats = setOf(ImageOutputFormat.JPEG),
+                    dynamicRanges = emptySet()
+                )
+            )
+        )
+
+        val forced = constraints.withForce60FpsEnabled()
+            .perLensConstraints.getValue(LensFacing.FRONT)
+
+        assertThat(forced.supportedFixedFrameRates).isEmpty()
+        assertThat(forced.supportedVideoQualitiesMap).isEmpty()
     }
 
     /**

@@ -73,4 +73,34 @@ class CameraAppSettingsProtoDefaultsTest {
 
         assertThat(model.mirrorMode).isEqualTo(MirrorMode.OFF)
     }
+
+    @Test
+    fun toModel_whenForce60FpsUnset_usesBaselineSettings() {
+        val baseline = DEFAULT_CAMERA_APP_SETTINGS.copy(force60FpsEnabled = false)
+        val stored = DEFAULT_CAMERA_APP_SETTINGS_PROTO.copy {
+            clearForce60FpsEnabled()
+        }
+
+        val model = stored.toModel(
+            defaultCaptureModeOverride = CaptureMode.STANDARD,
+            baselineSettings = baseline
+        )
+
+        assertThat(model.force60FpsEnabled).isFalse()
+    }
+
+    @Test
+    fun toModel_whenForce60FpsStored_overridesBaselineSettings() {
+        val baseline = DEFAULT_CAMERA_APP_SETTINGS.copy(force60FpsEnabled = true)
+        val stored = DEFAULT_CAMERA_APP_SETTINGS_PROTO.copy {
+            force60FpsEnabled = false
+        }
+
+        val model = stored.toModel(
+            defaultCaptureModeOverride = CaptureMode.STANDARD,
+            baselineSettings = baseline
+        )
+
+        assertThat(model.force60FpsEnabled).isFalse()
+    }
 }

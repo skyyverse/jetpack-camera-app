@@ -235,6 +235,17 @@ class ProtoDataStoreSettingsDataSourceTest {
     }
 
     @Test
+    fun can_update_force_60_fps_enabled() = runTest {
+        val initial = repository.getCurrentDefaultCameraAppSettings().force60FpsEnabled
+        repository.updateForce60FpsEnabled(false)
+        advanceUntilIdle()
+        val new = repository.getCurrentDefaultCameraAppSettings().force60FpsEnabled
+
+        assertThat(initial).isTrue()
+        assertThat(new).isFalse()
+    }
+
+    @Test
     fun can_update_max_video_duration() = runTest {
         val initial = repository.getCurrentDefaultCameraAppSettings().maxVideoDurationMillis
         repository.updateMaxVideoDuration(10000L)
@@ -282,6 +293,7 @@ class ProtoDataStoreSettingsDataSourceTest {
     fun persisted_settings_survive_new_datastore_instance() = runTest {
         repository.updateDarkModeStatus(DarkMode.LIGHT)
         repository.updateTargetFrameRate(60)
+        repository.updateForce60FpsEnabled(false)
         advanceUntilIdle()
         datastoreScope.cancel()
 
@@ -299,6 +311,7 @@ class ProtoDataStoreSettingsDataSourceTest {
             val restoredSettings = rehydratedRepository.getCurrentDefaultCameraAppSettings()
             assertThat(restoredSettings.darkMode).isEqualTo(DarkMode.LIGHT)
             assertThat(restoredSettings.targetFrameRate).isEqualTo(60)
+            assertThat(restoredSettings.force60FpsEnabled).isFalse()
         } finally {
             secondScope.cancel()
         }

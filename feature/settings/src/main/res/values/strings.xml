@@ -90,6 +90,14 @@
     <!-- Subtitle under the Enable Audio setting when videos start muted. [CHAR LIMIT=NONE] -->
     <string name="audio_selector_off">Recordings will start muted</string>
 
+    <!-- Title of the experimental settings switch that exposes 60 FPS for 1080p and 4K video recording even when the device capability filter hides it. [CHAR LIMIT=NONE] -->
+    <string name="force_60_fps_title">Force 60 FPS</string>
+    <!-- Subtitle under the Force 60 FPS switch explaining that it exposes 60 FPS options that the default capability filter may hide. [CHAR LIMIT=NONE] -->
+    <string name="force_60_fps_description">Enable 60 FPS selection for 1080p and 4K video recording, even when the default capability filter hides these options.</string>
+
+    <!-- Radio option label in the Frame Rate setting dialog for 60 frames per second when the experimental Force 60 FPS override is enabled. [CHAR LIMIT=NONE] -->
+    <string name="fps_selector_sixty_experimental">60 FPS (Experimental)</string>
+
     <!-- Title of the settings switch that saves the device location with captured photos and videos. [CHAR LIMIT=NONE] -->
     <string name="location_setting_title">Save Location</string>
     <!-- Subtitle under the "Save Location" switch on the settings screen when saving location is turned on. "Photos" is a generic term for pictures, not a product name. [CHAR LIMIT=NONE] -->

@@ -45,6 +45,9 @@ import com.google.jetpackcamera.settings.proto.cameraAppSettings
  * These remain `<ENUM_NAME>_UNSPECIFIED` (or unset for `target_frame_rate`) until the user selects
  * a value, so that [toModel] can resolve them against the baseline defaults supplied at read time
  * instead of persisting a fixed default that would mask a policy default.
+ *
+ * `force_60_fps_enabled` is explicitly enabled so new and unconfigured installs expose the
+ * experimental 60 FPS options by default.
  */
 val DEFAULT_CAMERA_APP_SETTINGS_PROTO: CameraAppSettingsProto = cameraAppSettings {
     darkMode = DarkMode.DARK_MODE_DARK
@@ -57,6 +60,7 @@ val DEFAULT_CAMERA_APP_SETTINGS_PROTO: CameraAppSettingsProto = cameraAppSetting
     mirrorMode = MirrorMode.MIRROR_MODE_UNSPECIFIED
     maxVideoDurationMillis = UNLIMITED_VIDEO_DURATION
     videoQuality = VideoQuality.VIDEO_QUALITY_UNSPECIFIED
+    force60FpsEnabled = true
     audioEnabled = true
     lowLightBoostPriority = LowLightBoostPriority.LOW_LIGHT_BOOST_PRIORITY_UNSPECIFIED
     locationEnabled = false

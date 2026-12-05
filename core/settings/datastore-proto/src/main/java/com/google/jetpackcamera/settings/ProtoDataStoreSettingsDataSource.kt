@@ -141,6 +141,12 @@ class ProtoDataStoreSettingsDataSource(
         }
     }
 
+    override suspend fun updateForce60FpsEnabled(force60FpsEnabled: Boolean) {
+        jcaSettings.updateData { currentSettings ->
+            currentSettings.copy { this.force60FpsEnabled = force60FpsEnabled }
+        }
+    }
+
     override suspend fun updateImageFormat(imageFormat: ImageOutputFormat) {
         jcaSettings.updateData { currentSettings ->
             currentSettings.copy { this.imageFormat = imageFormat.toProto() }

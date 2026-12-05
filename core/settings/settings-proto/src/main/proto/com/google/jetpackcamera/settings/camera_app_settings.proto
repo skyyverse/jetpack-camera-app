@@ -47,6 +47,7 @@ message CameraAppSettings {
   bool audio_enabled = 13;
   com.google.jetpackcamera.model.proto.LowLightBoostPriority low_light_boost_priority = 14;
   com.google.jetpackcamera.model.proto.MirrorMode mirror_mode = 18;
+  optional bool force_60_fps_enabled = 19;
 
   // Non-camera app settings
   com.google.jetpackcamera.model.proto.DarkMode dark_mode = 9;

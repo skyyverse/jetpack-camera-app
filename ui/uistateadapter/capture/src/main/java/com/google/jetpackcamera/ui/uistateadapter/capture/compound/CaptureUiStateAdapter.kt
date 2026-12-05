@@ -255,6 +255,7 @@ fun captureUiState(
             targetFrameRate = cameraAppSettings.targetFrameRate,
             supportedVideoQualities = supportedVideoQualities,
             supportedFrameRates = supportedFrameRates,
+            isForce60FpsEnabled = cameraAppSettings.force60FpsEnabled,
             captureMode = cameraAppSettings.captureMode,
             availableCaptureModeOptions = availableCaptureModeOptions,
             audioUiState = AudioUiState.from(

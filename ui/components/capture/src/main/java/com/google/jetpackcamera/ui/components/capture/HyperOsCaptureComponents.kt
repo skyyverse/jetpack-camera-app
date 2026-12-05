@@ -71,6 +71,7 @@ import com.google.jetpackcamera.model.DEFAULT_HDR_IMAGE_OUTPUT
 import com.google.jetpackcamera.model.DynamicRange
 import com.google.jetpackcamera.model.FlashMode
 import com.google.jetpackcamera.model.ImageOutputFormat
+import com.google.jetpackcamera.model.TARGET_FPS_60
 import com.google.jetpackcamera.model.TARGET_FPS_AUTO
 import com.google.jetpackcamera.model.VideoQuality
 import com.google.jetpackcamera.ui.components.capture.quicksettings.CameraFlashMode
@@ -177,6 +178,7 @@ fun HyperOsTopBar(
                 modifier = Modifier.align(Alignment.CenterEnd),
                 supportedVideoQualities = ready.supportedVideoQualities,
                 supportedFrameRates = ready.supportedFrameRates,
+                isForce60FpsEnabled = ready.isForce60FpsEnabled,
                 onVideoQualitySelected = { quickSettingsController?.setVideoQuality(it) },
                 onTargetFrameRateSelected = { quickSettingsController?.setTargetFrameRate(it) }
             )
@@ -242,11 +244,12 @@ fun HyperOsVideoQualityChip(
     onTargetFrameRateSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    isForce60FpsEnabled: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     var isDialogOpen by remember { mutableStateOf(false) }
     val qualityLabel = videoQuality.label()
-    val frameRateLabel = targetFrameRate.frameRateLabel()
+    val frameRateLabel = targetFrameRate.frameRateLabel(isForce60FpsEnabled)
     val chipLabel = stringResource(
         R.string.hyperos_video_quality_frame_rate_format,
         qualityLabel,
@@ -295,6 +298,7 @@ fun HyperOsVideoQualityChip(
             targetFrameRate = targetFrameRate,
             supportedVideoQualities = supportedVideoQualities,
             supportedFrameRates = supportedFrameRates,
+            isForce60FpsEnabled = isForce60FpsEnabled,
             onVideoQualitySelected = onVideoQualitySelected,
             onTargetFrameRateSelected = onTargetFrameRateSelected,
             onDismiss = { isDialogOpen = false }
@@ -315,7 +319,8 @@ fun HyperOsVideoSettingsDialog(
     supportedFrameRates: List<Int>,
     onVideoQualitySelected: (VideoQuality) -> Unit,
     onTargetFrameRateSelected: (Int) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isForce60FpsEnabled: Boolean = false
 ) {
     val qualityOptions = (listOf(VideoQuality.UNSPECIFIED) + supportedVideoQualities).distinct()
     val frameRateOptions = (listOf(TARGET_FPS_AUTO) + supportedFrameRates).distinct()
@@ -373,7 +378,7 @@ fun HyperOsVideoSettingsDialog(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 frameRateOptions.forEach { frameRate ->
                     HyperOsSelectionPill(
-                        label = frameRate.frameRateLabel(),
+                        label = frameRate.frameRateLabel(isForce60FpsEnabled),
                         isSelected = frameRate == targetFrameRate,
                         testTag = hyperosFrameRateOptionTag(frameRate),
                         onClick = { onTargetFrameRateSelected(frameRate) }
@@ -469,7 +474,8 @@ fun HyperOsQuickSettingsGrid(
     supportedFrameRates: List<Int>,
     controller: QuickSettingsController,
     onNavigateToSettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isForce60FpsEnabled: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -521,6 +527,7 @@ fun HyperOsQuickSettingsGrid(
                     targetFrameRate = selectedTargetFrameRate,
                     supportedFrameRates = supportedFrameRates,
                     onSetTargetFrameRate = controller::setTargetFrameRate,
+                    isForce60FpsEnabled = isForce60FpsEnabled,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -672,13 +679,14 @@ private fun HyperOsFrameRateCell(
     targetFrameRate: Int,
     supportedFrameRates: List<Int>,
     onSetTargetFrameRate: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isForce60FpsEnabled: Boolean = false
 ) {
     val options = (listOf(TARGET_FPS_AUTO) + supportedFrameRates).distinct()
     HyperOsQuickSettingsCell(
         modifier = modifier,
         title = stringResource(R.string.hyperos_video_settings_frame_rate),
-        value = targetFrameRate.frameRateLabel(),
+        value = targetFrameRate.frameRateLabel(isForce60FpsEnabled),
         icon = painterResource(R.drawable.ic_videocam_outline),
         isActive = targetFrameRate != TARGET_FPS_AUTO,
         testTag = ROW_QUICK_SETTINGS_FRAME_RATE,
@@ -799,8 +807,10 @@ private fun VideoQuality.iconRes(): Int = when (this) {
 }
 
 @Composable
-private fun Int.frameRateLabel(): String = if (this == TARGET_FPS_AUTO) {
-    stringResource(R.string.hyperos_frame_rate_auto)
-} else {
-    stringResource(R.string.hyperos_frame_rate_value, this)
+private fun Int.frameRateLabel(isForce60FpsEnabled: Boolean = false): String = when {
+    this == TARGET_FPS_AUTO -> stringResource(R.string.hyperos_frame_rate_auto)
+    this == TARGET_FPS_60 && isForce60FpsEnabled ->
+        stringResource(R.string.hyperos_frame_rate_value_experimental, this)
+
+    else -> stringResource(R.string.hyperos_frame_rate_value, this)
 }

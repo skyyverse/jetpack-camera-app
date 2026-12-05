@@ -127,6 +127,7 @@ internal suspend fun CameraSessionContext.runConcurrentCameraSession(
                             primaryCameraInfo,
                             sessionSettings.aspectRatio,
                             TARGET_FPS_AUTO,
+                            false,
                             StabilizationMode.OFF,
                             DynamicRange.SDR,
                             VideoQuality.UNSPECIFIED,

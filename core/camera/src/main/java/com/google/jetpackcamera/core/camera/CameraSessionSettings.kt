@@ -46,6 +46,7 @@ sealed interface PerpetualSessionSettings {
         override val captureMode: CaptureMode,
         val activeCameraEffect: CameraEffectFeatureKey?,
         val targetFrameRate: Int,
+        val force60FpsEnabled: Boolean,
         val stabilizationMode: StabilizationMode,
         val dynamicRange: DynamicRange,
         val videoQuality: VideoQuality,

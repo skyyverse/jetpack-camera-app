@@ -35,7 +35,8 @@ import com.google.jetpackcamera.settings.proto.CameraAppSettings as CameraAppSet
  * [com.google.jetpackcamera.settings.model.CameraFeaturePolicy] (flash mode, aspect ratio, dynamic
  * range, image format, mirror mode, stabilization mode, target frame rate, and camera effect) are
  * resolved from [baselineSettings] when the stored value is unspecified, so that stored user
- * preferences take precedence over baseline defaults.
+ * preferences take precedence over baseline defaults. The experimental Force 60 FPS override is
+ * also resolved from [baselineSettings] when unset.
  *
  * @param defaultCaptureModeOverride The [CaptureMode] reported by the returned settings.
  * @param baselineSettings The settings used for policy-configurable fields that have no stored
@@ -62,6 +63,11 @@ fun CameraAppSettingsProto.toModel(
             this.targetFrameRate
         } else {
             baselineSettings.targetFrameRate
+        },
+        force60FpsEnabled = if (this.hasForce60FpsEnabled()) {
+            this.force60FpsEnabled
+        } else {
+            baselineSettings.force60FpsEnabled
         },
         aspectRatio = when (this.aspectRatio) {
             AspectRatioProto.ASPECT_RATIO_UNSPECIFIED,

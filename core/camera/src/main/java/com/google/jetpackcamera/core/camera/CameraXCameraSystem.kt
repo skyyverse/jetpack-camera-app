@@ -90,6 +90,7 @@ import com.google.jetpackcamera.settings.model.CameraSystemConstraints
 import com.google.jetpackcamera.settings.model.PolicyOverrides
 import com.google.jetpackcamera.settings.model.forCurrentLens
 import com.google.jetpackcamera.settings.model.permits
+import com.google.jetpackcamera.settings.model.withForce60FpsEnabled
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
@@ -178,6 +179,7 @@ class CameraXCameraSystem(
     )
 
     private lateinit var systemConstraints: CameraSystemConstraints
+    private lateinit var baseSystemConstraints: CameraSystemConstraints
 
     private val screenFlashEvents: Channel<CameraSystem.ScreenFlashEvent> =
         Channel(capacity = Channel.UNLIMITED)
@@ -292,6 +294,7 @@ class CameraXCameraSystem(
                 availableLenses = emptyList(),
                 perLensConstraints = emptyMap()
             )
+            baseSystemConstraints = systemConstraints
             _systemConstraints.value = systemConstraints
             currentSettings.value = cameraAppSettings
             currentCameraState.update { old ->
@@ -340,7 +343,7 @@ class CameraXCameraSystem(
         }
 
         // Build and update the system constraints
-        systemConstraints = CameraSystemConstraints(
+        baseSystemConstraints = CameraSystemConstraints(
             availableLenses = availableCameraLenses,
             captureSubModeDescriptors = subModeDescriptors,
             captureSubModePolicies = subModePolicies,
@@ -504,6 +507,11 @@ class CameraXCameraSystem(
             }
         )
 
+        systemConstraints = if (settingsWithVerifiedLens.force60FpsEnabled) {
+            baseSystemConstraints.withForce60FpsEnabled()
+        } else {
+            baseSystemConstraints
+        }
         _systemConstraints.value = systemConstraints
 
         currentSettings.value =
@@ -699,6 +707,7 @@ class CameraXCameraSystem(
                         captureMode = currentCameraSettings.captureMode,
                         activeCameraEffect = activeCameraEffect,
                         targetFrameRate = currentCameraSettings.targetFrameRate,
+                        force60FpsEnabled = currentCameraSettings.force60FpsEnabled,
                         stabilizationMode = resolvedStabilizationMode,
                         dynamicRange = currentCameraSettings.dynamicRange,
                         videoQuality = currentCameraSettings.videoQuality,
@@ -1485,6 +1494,24 @@ class CameraXCameraSystem(
         currentSettings.update { old ->
             old?.withUserChange { copy(targetFrameRate = targetFrameRate) }
                 ?.tryApplyFrameRateConstraints()
+                ?.tryApplyCaptureSubModeConstraints()
+        }
+    }
+
+    override suspend fun setForce60FpsEnabled(force60FpsEnabled: Boolean) {
+        if (::baseSystemConstraints.isInitialized) {
+            systemConstraints = if (force60FpsEnabled) {
+                baseSystemConstraints.withForce60FpsEnabled()
+            } else {
+                baseSystemConstraints
+            }
+            _systemConstraints.value = systemConstraints
+        }
+        currentSettings.update { old ->
+            old?.withUserChange { copy(force60FpsEnabled = force60FpsEnabled) }
+                ?.tryApplyFrameRateConstraints()
+                ?.tryApplyStabilizationConstraints()
+                ?.tryApplyVideoQualityConstraints()
                 ?.tryApplyCaptureSubModeConstraints()
         }
     }

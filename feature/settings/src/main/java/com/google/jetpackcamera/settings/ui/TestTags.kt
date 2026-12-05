@@ -48,6 +48,7 @@ const val CAPTURE_SUB_MODE_ACTIVE_TAG = "CaptureSubModeActiveTag"
 // Settings w/ no dialog
 const val BTN_SWITCH_SETTING_LENS_FACING_TAG = "btn_switch_setting_lens_facing_tag"
 const val BTN_SWITCH_SETTING_ENABLE_AUDIO_TAG = "btn_switch_setting_enable_audio_tag"
+const val BTN_SWITCH_SETTING_FORCE_60_FPS_TAG = "btn_switch_setting_force_60_fps_tag"
 const val BTN_SWITCH_SETTING_LOCATION_TAG = "btn_switch_setting_location_tag"
 const val BTN_SWITCH_SETTING_MIRROR_FRONT_CAMERA_TAG = "btn_switch_setting_mirror_front_camera_tag"
 const val DIALOG_LOCATION_PERMISSION_RATIONALE_TAG = "dialog_location_permission_rationale_tag"

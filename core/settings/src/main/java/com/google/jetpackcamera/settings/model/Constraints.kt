@@ -29,6 +29,7 @@ import com.google.jetpackcamera.model.LensFacing
 import com.google.jetpackcamera.model.StabilizationMode
 import com.google.jetpackcamera.model.TARGET_FPS_15
 import com.google.jetpackcamera.model.TARGET_FPS_30
+import com.google.jetpackcamera.model.TARGET_FPS_60
 import com.google.jetpackcamera.model.TestPattern
 import com.google.jetpackcamera.model.VideoQuality
 
@@ -69,6 +70,37 @@ data class CameraSystemConstraints(
 inline fun <reified T> CameraSystemConstraints.forDevice(
     crossinline constraintSelector: (CameraConstraints) -> Iterable<T>
 ): Set<T> = perLensConstraints.values.asSequence().flatMap { constraintSelector(it) }.toSet()
+
+/**
+ * Returns a copy of these constraints with experimental 60 FPS support exposed for video
+ * recording. Lenses that already report video qualities also report 1080p and 4K, and 60 FPS is
+ * no longer treated as incompatible with stabilization modes.
+ *
+ * These are intentionally optimistic capabilities. Binding a requested combination can still fail
+ * on devices that do not actually support it.
+ */
+fun CameraSystemConstraints.withForce60FpsEnabled(): CameraSystemConstraints = copy(
+    perLensConstraints = perLensConstraints.mapValues { (_, constraints) ->
+        val hasVideo = constraints.supportedVideoQualitiesMap.values.any { it.isNotEmpty() }
+        if (!hasVideo) {
+            constraints
+        } else {
+            val forcedVideoQualities = constraints.supportedVideoQualitiesMap
+                .mapValues { (_, qualities) ->
+                    (qualities + VideoQuality.FHD + VideoQuality.UHD).distinct()
+                }
+            val forcedUnsupportedStabilizationFps =
+                constraints.unsupportedStabilizationFpsMap.mapValues { (_, fps) ->
+                    fps - TARGET_FPS_60
+                }
+            constraints.copy(
+                supportedFixedFrameRates = constraints.supportedFixedFrameRates + TARGET_FPS_60,
+                supportedVideoQualitiesMap = forcedVideoQualities,
+                unsupportedStabilizationFpsMap = forcedUnsupportedStabilizationFps
+            )
+        }
+    }
+)
 
 /**
  * Analyzes the camera system constraints to determine supported MIME types for each lens.
